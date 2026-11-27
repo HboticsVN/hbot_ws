@@ -4,12 +4,6 @@
 [submodule "src/hbot_driver"]
 	path = src/hbot_driver
 	url = git@github.com:HbotVN/hbot_driver.git
-[submodule "src/navigation2"]
-	path = src/navigation2
-	url = git@github.com:HbotVN/hbot_nav2.git
-[submodule "src/slam_toolbox"]
-	path = src/slam_toolbox
-	url = git@github.com:HbotVN/slam_toolbox.git
 [submodule "src/hbot_description"]
 	path = src/hbot_description
 	url = git@github.com:HbotVN/hbot_description.git
@@ -19,9 +13,6 @@
 [submodule "src/hbot_simulation"]
 	path = src/hbot_simulation
 	url = git@github.com:HbotVN/hbot_simulation.git
-[submodule "src/robot_localization"]
-	path = src/robot_localization
-	url = https://github.com/cra-ros-pkg/robot_localization.git
 [submodule "src/ydlidar_x3"]
 	path = src/ydlidar_x3
 	url = git@github.com:HbotVN/ydlidar-ros2-driver.git

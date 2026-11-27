@@ -11,7 +11,7 @@ GX="${3:-0.8}"
 GY="${4:-0.0}"
 LOG=/tmp/hbot_sim_loc_smoke.log
 
-source /opt/ros/humble/setup.bash
+source "/opt/ros/${ROS_DISTRO:-jazzy}/setup.bash"
 source "$HBOT_WS/install/setup.bash"
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-9}"
 export LIDAR_MODEL="${LIDAR_MODEL:-ydlidar_x3}"

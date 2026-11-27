@@ -8,7 +8,7 @@ HBOT_WS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/.."
 RUN_SECS="${1:-40}"
 LOG=/tmp/hbot_sim_smoke.log
 
-source /opt/ros/humble/setup.bash
+source "/opt/ros/${ROS_DISTRO:-jazzy}/setup.bash"
 source "$HBOT_WS/install/setup.bash"
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-9}"
 

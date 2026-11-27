@@ -10,7 +10,7 @@ GX="${2:-1.5}"
 GY="${3:-0.0}"
 LOG=/tmp/hbot_sim_nav_smoke.log
 
-source /opt/ros/humble/setup.bash
+source "/opt/ros/${ROS_DISTRO:-jazzy}/setup.bash"
 source "$HBOT_WS/install/setup.bash"
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-9}"
 

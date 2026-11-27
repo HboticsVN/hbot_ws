@@ -25,7 +25,8 @@
 # `source "$HBOT_WS/scripts/ros_env.sh"`. Does not set -e itself - that's
 # the caller's call.
 
-ros_prefix="/opt/ros/humble"
+ros_distro="${ROS_DISTRO:-jazzy}"
+ros_prefix="/opt/ros/${ros_distro}"
 
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-9}"
 export CONTROLLER="${CONTROLLER:-yahboom}"

@@ -8,8 +8,9 @@ cd "$workspace_dir"
 # Source ROS 2 if this shell doesn't already have it (e.g. `docker exec` into a
 # container bypasses the image's ENTRYPOINT, so ROS_DISTRO/AMENT_PREFIX_PATH
 # etc. are never set - source it ourselves instead of failing deep inside CMake).
+ros_distro="${ROS_DISTRO:-jazzy}"
 if [ -z "$AMENT_PREFIX_PATH" ]; then
-	ros_setup="/opt/ros/humble/setup.bash"
+	ros_setup="/opt/ros/${ros_distro}/setup.bash"
 	if [ -f "$ros_setup" ]; then
 		echo "ROS 2 environment not sourced in this shell - sourcing $ros_setup"
 		# shellcheck disable=SC1090
@@ -21,14 +22,16 @@ if [ -z "$AMENT_PREFIX_PATH" ]; then
 	fi
 fi
 
+ros_distro="${ROS_DISTRO:-$ros_distro}"
+
 export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$PATH"
 unset PYTHONHOME PYTHONPATH
 export PYTHON_EXECUTABLE="/usr/bin/python3"
 export COLCON_PYTHON_EXECUTABLE="/usr/bin/python3"
 
 python_version="$($PYTHON_EXECUTABLE -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
-ros_python_path="/opt/ros/humble/lib/python${python_version}/site-packages"
-ros_python_local_path="/opt/ros/humble/local/lib/python${python_version}/dist-packages"
+ros_python_path="/opt/ros/${ros_distro}/lib/python${python_version}/site-packages"
+ros_python_local_path="/opt/ros/${ros_distro}/local/lib/python${python_version}/dist-packages"
 
 if [ -d "$ros_python_path" ]; then
 	export PYTHONPATH="$ros_python_path"

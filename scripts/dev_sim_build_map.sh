@@ -9,7 +9,7 @@ HBOT_WS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/.."
 OUT="${1:-$HBOT_WS/src/hbot_bringup/maps/hbot_house_sim}"
 LOG=/tmp/hbot_build_map.log
 
-source /opt/ros/humble/setup.bash
+source "/opt/ros/${ROS_DISTRO:-jazzy}/setup.bash"
 source "$HBOT_WS/install/setup.bash"
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-9}"
 export LIDAR_MODEL="${LIDAR_MODEL:-ydlidar_x3}"
