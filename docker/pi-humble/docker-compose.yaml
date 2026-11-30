@@ -1,0 +1,16 @@
+services:
+  hbot_pi_humble_build:
+    build:
+      context: ../../
+      dockerfile: docker/pi-humble/Dockerfile
+    image: hbot_pi_humble:latest
+    container_name: hbot_pi_humble_build_container
+    platform: linux/arm64
+    volumes:
+      - ../../:/root/hbot_ws
+      - ../../build_pi_humble:/root/hbot_ws/build_pi_humble
+      - ../../install_pi_humble:/root/hbot_ws/install_pi_humble
+      - ../../log_pi_humble:/root/hbot_ws/log_pi_humble
+    command: bash /root/hbot_ws/docker/pi-humble/build_web_humble.sh
+    tty: true
+    stdin_open: true

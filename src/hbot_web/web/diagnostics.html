@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HBOT Sensor Diagnostics</title>
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/diagnostics.css">
+</head>
+<body>
+  <div class="diag-app">
+    <header class="topbar">
+      <div class="topbar-brand-row">
+        <span class="conn-dot" id="conn-dot"></span>
+        <span>HBOT</span>
+      </div>
+      <div class="topbar-main-row">
+        <div class="page-title">DIAGNOSTICS</div>
+
+        <nav class="nav-links">
+          <a class="nav-link" href="/">Auto</a>
+          <a class="nav-link" href="/manual">Manual</a>
+          <a class="nav-link active" href="/diagnostics">Diag</a>
+          <a class="nav-link" href="/config">Config</a>
+        </nav>
+
+        <div class="metrics-row">
+          <span class="pill" id="rtt-pill">RTT: --</span>
+          <span class="pill" id="bat-pill">BAT: --%</span>
+          <span class="pill" id="sys-pill">CPU: --% | TEMP: --°C</span>
+          <button class="btn" id="btn-live-toggle" title="Toggle live IMU/Scan/Radar streaming">Live Details: OFF</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="diag-grid">
+      <!-- Always-on Lightweight Health & Hz Table (Burst GenericSubscription in Lite mode) -->
+      <section class="card card-wide">
+        <div class="card-head">
+          <div>
+            <h2>Topics Health &amp; Rate</h2>
+            <div class="subline" id="probe-mode-sub">Lite mode: burst Hz probe every 3s (low CPU)</div>
+          </div>
+          <span class="badge badge-info" id="diag-mode-badge">LITE</span>
+        </div>
+        <table class="diag-table">
+          <thead>
+            <tr><th>Topic</th><th>Status</th><th>Rate (Hz)</th><th>Info</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>/scan</td>
+              <td><span class="badge badge-missing" id="tbl-scan-st">NO DATA</span></td>
+              <td id="tbl-scan-hz">0.0 Hz</td>
+              <td id="tbl-scan-info">LiDAR</td>
+            </tr>
+            <tr>
+              <td>/imu</td>
+              <td><span class="badge badge-missing" id="tbl-imu-st">NO DATA</span></td>
+              <td id="tbl-imu-hz">0.0 Hz</td>
+              <td id="tbl-imu-info">IMU (200Hz target)</td>
+            </tr>
+            <tr>
+              <td>/odom</td>
+              <td><span class="badge badge-missing" id="tbl-odom-st">NO DATA</span></td>
+              <td id="tbl-odom-hz">0.0 Hz</td>
+              <td id="tbl-odom-info">Odometry</td>
+            </tr>
+            <tr>
+              <td>/odom_wheel</td>
+              <td><span class="badge badge-missing" id="tbl-odomw-st">NO DATA</span></td>
+              <td id="tbl-odomw-hz">0.0 Hz</td>
+              <td id="tbl-odomw-info">Wheel odom (EKF)</td>
+            </tr>
+            <tr>
+              <td>/battery</td>
+              <td><span class="badge badge-missing" id="tbl-bat-st">NO DATA</span></td>
+              <td id="tbl-bat-hz">--</td>
+              <td id="tbl-bat-info">--% (-- V)</td>
+            </tr>
+            <tr>
+              <td>cmd_vel_teleop</td>
+              <td><span class="badge badge-missing" id="cmd-teleop-st">NO DATA</span></td>
+              <td id="cmd-teleop-hz">0.0 Hz</td>
+              <td id="cmd-teleop-val">0.00 / 0.00</td>
+            </tr>
+            <tr>
+              <td>cmd_vel_nav</td>
+              <td><span class="badge badge-missing" id="cmd-nav-st">NO DATA</span></td>
+              <td id="cmd-nav-hz">0.0 Hz</td>
+              <td id="cmd-nav-val">0.00 / 0.00</td>
+            </tr>
+            <tr>
+              <td>cmd_vel (final)</td>
+              <td><span class="badge badge-missing" id="cmd-final-st">NO DATA</span></td>
+              <td id="cmd-final-hz">0.0 Hz</td>
+              <td id="cmd-final-val">0.00 / 0.00</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- TF Tree Card -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>TF2 Tree</h2>
+            <div class="subline">Core robot transforms</div>
+          </div>
+          <span class="badge badge-info" id="tf-summary">0 / 4 OK</span>
+        </div>
+        <table class="diag-table">
+          <thead>
+            <tr><th>Transform</th><th>State</th><th>XYZ (m)</th><th>Yaw</th></tr>
+          </thead>
+          <tbody id="tf-tbody">
+            <tr><td colspan="4" class="muted">Waiting for TF data...</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <!-- Raspberry Pi System & Control Summary -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>System &amp; Power</h2>
+            <div class="subline" id="sys-ip">IP: --</div>
+          </div>
+          <div class="head-right">
+            <span class="badge badge-ok" id="estop-badge">READY</span>
+            <span class="badge badge-info" id="sys-mode">IDLE</span>
+          </div>
+        </div>
+        <div class="kv-grid cols-3">
+          <div class="kv"><span>CPU</span><strong id="sys-cpu">0%</strong></div>
+          <div class="kv"><span>RAM</span><strong id="sys-ram">0%</strong></div>
+          <div class="kv"><span>CPU Temp</span><strong id="sys-temp">-- °C</strong></div>
+          <div class="kv"><span>Disk /</span><strong id="sys-disk">0%</strong></div>
+          <div class="kv"><span>Teleop Lease</span><strong id="ctrl-lease">Idle</strong></div>
+          <div class="kv"><span>WS Clients</span><strong id="sys-ws">0</strong></div>
+          <div class="kv"><span>Wi-Fi Mode</span><strong id="sys-wmode">--</strong></div>
+          <div class="kv"><span>SSID</span><strong id="sys-ssid">--</strong></div>
+          <div class="kv"><span>Signal</span><strong id="sys-sig">0%</strong></div>
+        </div>
+      </section>
+
+      <!-- LIVE DETAILS SECTION (hidden in Lite mode to save Pi CPU) -->
+      <section class="card card-radar live-only hidden" id="card-live-radar">
+        <div class="card-head">
+          <div>
+            <h2>Live LiDAR Radar <span class="topic-tag">/scan</span></h2>
+            <div class="subline" id="scan-frame">frame: --</div>
+          </div>
+          <div class="head-right">
+            <span class="badge badge-missing" id="scan-status">MISSING</span>
+            <button class="btn btn-sm" id="btn-radar-range">Range: 4m</button>
+          </div>
+        </div>
+        <div class="radar-wrap">
+          <canvas id="radar-canvas"></canvas>
+        </div>
+        <div class="kv-grid cols-4">
+          <div class="kv"><span>Rate</span><strong id="scan-hz">0.0 Hz</strong></div>
+          <div class="kv"><span>Age</span><strong id="scan-age">-- ms</strong></div>
+          <div class="kv"><span>Valid Rays</span><strong id="scan-rays">0 / 0</strong></div>
+          <div class="kv"><span>Min / Max</span><strong id="scan-minmax">-- / -- m</strong></div>
+        </div>
+      </section>
+
+      <section class="card live-only hidden" id="card-live-imu">
+        <div class="card-head">
+          <div>
+            <h2>Live IMU <span class="topic-tag">/imu</span></h2>
+            <div class="subline" id="imu-frame">frame: --</div>
+          </div>
+          <span class="badge badge-missing" id="imu-status">MISSING</span>
+        </div>
+        <div class="kv-grid cols-2">
+          <div class="kv"><span>Rate</span><strong id="imu-hz">0.0 Hz</strong></div>
+          <div class="kv"><span>Age</span><strong id="imu-age">-- ms</strong></div>
+        </div>
+        <div class="section-lbl">Orientation (Euler deg)</div>
+        <div class="bars-group">
+          <div class="bar-row">
+            <span>Roll</span>
+            <div class="bar-track"><div class="bar-fill" id="bar-roll"></div></div>
+            <strong id="imu-roll">0.0°</strong>
+          </div>
+          <div class="bar-row">
+            <span>Pitch</span>
+            <div class="bar-track"><div class="bar-fill" id="bar-pitch"></div></div>
+            <strong id="imu-pitch">0.0°</strong>
+          </div>
+          <div class="bar-row">
+            <span>Yaw</span>
+            <div class="bar-track"><div class="bar-fill cyan" id="bar-yaw"></div></div>
+            <strong id="imu-yaw">0.0°</strong>
+          </div>
+        </div>
+        <div class="section-lbl">Gyroscope (rad/s)</div>
+        <div class="kv-grid cols-3">
+          <div class="kv"><span>gx</span><strong id="imu-gx">0.000</strong></div>
+          <div class="kv"><span>gy</span><strong id="imu-gy">0.000</strong></div>
+          <div class="kv"><span>gz</span><strong id="imu-gz">0.000</strong></div>
+        </div>
+        <div class="section-lbl">Accelerometer (m/s²)</div>
+        <div class="kv-grid cols-3">
+          <div class="kv"><span>ax</span><strong id="imu-ax">0.000</strong></div>
+          <div class="kv"><span>ay</span><strong id="imu-ay">0.000</strong></div>
+          <div class="kv"><span>az</span><strong id="imu-az">0.000</strong></div>
+        </div>
+      </section>
+
+      <section class="card live-only hidden" id="card-live-odom">
+        <div class="card-head">
+          <div>
+            <h2>Live Odometry <span class="topic-tag">/odom</span></h2>
+            <div class="subline" id="odom-frames">frame: --</div>
+          </div>
+          <div class="head-right">
+            <span class="badge badge-missing" id="odom-status">MISSING</span>
+            <button class="btn btn-sm" id="btn-reset-dist">Reset Dist</button>
+          </div>
+        </div>
+        <div class="kv-grid cols-3">
+          <div class="kv"><span>Rate</span><strong id="odom-hz">0.0 Hz</strong></div>
+          <div class="kv"><span>Age</span><strong id="odom-age">-- ms</strong></div>
+          <div class="kv"><span>Trip Dist</span><strong id="odom-dist">0.000 m</strong></div>
+        </div>
+        <div class="section-lbl">Pose &amp; Velocity</div>
+        <div class="kv-grid cols-3">
+          <div class="kv"><span>X</span><strong id="odom-x">0.000 m</strong></div>
+          <div class="kv"><span>Y</span><strong id="odom-y">0.000 m</strong></div>
+          <div class="kv"><span>Yaw</span><strong id="odom-yaw">0.0°</strong></div>
+          <div class="kv"><span>Linear vx</span><strong id="odom-vx">0.000 m/s</strong></div>
+          <div class="kv"><span>Angular wz</span><strong id="odom-wz">0.000 r/s</strong></div>
+          <div class="kv"><span>Wheel Odom</span><strong id="odom-wheel-hz">--</strong></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+  <script src="/js/ws_client.js"></script>
+  <script src="/js/diagnostics.js"></script>
+</body>
+</html>

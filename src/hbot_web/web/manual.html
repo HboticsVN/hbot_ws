@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>HBOT Manual Teleop</title>
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/manual.css">
+</head>
+<body>
+  <div class="manual-app">
+    <header class="topbar">
+      <div class="topbar-brand-row">
+        <span class="conn-dot" id="conn-dot"></span>
+        <span>HBOT</span>
+      </div>
+      <div class="topbar-main-row">
+        <div class="page-title">MANUAL</div>
+
+        <nav class="nav-links">
+          <a class="nav-link" href="/">Auto</a>
+          <a class="nav-link active" href="/manual">Manual</a>
+          <a class="nav-link" href="/diagnostics">Diag</a>
+          <a class="nav-link" href="/config">Config</a>
+        </nav>
+
+        <div class="metrics-row">
+          <span class="pill" id="rtt-pill">RTT: --</span>
+          <span class="pill" id="bat-pill">BAT: --%</span>
+          <button class="btn btn-primary" id="btn-stick-mode" title="Switch 1-Stick / 2-Stick RC">1-Stick</button>
+          <button class="btn btn-estop" id="btn-estop">E-STOP</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Live telemetry strip -->
+    <div class="telemetry-strip">
+      <div class="t-cell">
+        <span class="t-lbl">CMD LIN</span>
+        <span class="t-val" id="cmd-vx">0.00 m/s</span>
+      </div>
+      <div class="t-cell">
+        <span class="t-lbl">CMD ANG</span>
+        <span class="t-val" id="cmd-wz">0.00 rad/s</span>
+      </div>
+      <div class="t-cell">
+        <span class="t-lbl">ODOM LIN</span>
+        <span class="t-val cyan" id="odom-vx">0.00 m/s</span>
+      </div>
+      <div class="t-cell">
+        <span class="t-lbl">ODOM ANG</span>
+        <span class="t-val cyan" id="odom-wz">0.00 rad/s</span>
+      </div>
+      <div class="t-cell">
+        <span class="t-lbl">LINK</span>
+        <span class="t-val" id="link-state">CONNECTING</span>
+      </div>
+    </div>
+
+    <!-- High-latency / Estop banner -->
+    <div class="safety-banner hidden" id="safety-banner"></div>
+
+    <!-- Single-Stick Mode -->
+    <main class="pad-area" id="single-stick-view">
+      <div class="stick-card single-card">
+        <div class="stick-title">DRIVE JOYSTICK (UP/DOWN = LINEAR · LEFT/RIGHT = TURN)</div>
+        <div class="stick-zone" id="zone-single">
+          <canvas id="canvas-single"></canvas>
+        </div>
+      </div>
+    </main>
+
+    <!-- Dual-Stick RC Mode -->
+    <main class="pad-area dual-grid hidden" id="dual-stick-view">
+      <div class="stick-card">
+        <div class="stick-title">THROTTLE (FORWARD / BACK)</div>
+        <div class="stick-zone" id="zone-left">
+          <canvas id="canvas-left"></canvas>
+        </div>
+      </div>
+      <div class="stick-card">
+        <div class="stick-title">STEERING (LEFT / RIGHT)</div>
+        <div class="stick-zone" id="zone-right">
+          <canvas id="canvas-right"></canvas>
+        </div>
+      </div>
+    </main>
+
+    <!-- Speed Limit Sliders Footer -->
+    <footer class="limits-bar">
+      <div class="limit-item">
+        <div class="limit-head">
+          <span>Max Linear</span>
+          <strong id="linear-val">0.26 m/s</strong>
+        </div>
+        <input type="range" id="linear-slider" min="0.05" max="0.60" step="0.01" value="0.26">
+      </div>
+      <div class="limit-item">
+        <div class="limit-head">
+          <span>Max Angular</span>
+          <strong id="angular-val">1.00 rad/s</strong>
+        </div>
+        <input type="range" id="angular-slider" min="0.20" max="2.00" step="0.05" value="1.00">
+      </div>
+    </footer>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+  <script src="/js/ws_client.js"></script>
+  <script src="/js/manual.js"></script>
+</body>
+</html>

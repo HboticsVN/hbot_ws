@@ -13,6 +13,10 @@ RUN apt-get update && apt-get install -y \
     python3-eventlet \
     python3-psutil \
     python3-lxml \
+    libboost-dev \
+    libboost-system-dev \
+    nlohmann-json3-dev \
+    libsqlite3-dev \
     ros-jazzy-ros-gz \
     ros-jazzy-navigation2 \
     ros-jazzy-nav2-bringup \

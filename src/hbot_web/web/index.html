@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HBOT Command Station</title>
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/dashboard.css">
+</head>
+<body>
+  <div class="dash-app">
+    <header class="topbar">
+      <div class="topbar-brand-row">
+        <span class="conn-dot" id="conn-dot"></span>
+        <span>HBOT</span>
+      </div>
+      <div class="topbar-main-row">
+        <div class="page-title">AUTO</div>
+
+        <nav class="nav-links">
+          <a class="nav-link active" href="/">Auto</a>
+          <a class="nav-link" href="/manual">Manual</a>
+          <a class="nav-link" href="/diagnostics">Diag</a>
+          <a class="nav-link" href="/config">Config</a>
+        </nav>
+
+        <div class="metrics-row">
+          <span class="pill" id="ip-pill">IP: --</span>
+          <span class="pill" id="sys-pill">CPU: --% | RAM: --%</span>
+          <span class="pill" id="bat-pill">BAT: --%</span>
+          <span class="pill" id="wifi-pill">WiFi: --</span>
+          <span class="pill" id="rtt-pill">RTT: --</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="dash-grid">
+      <!-- Left: Interactive Map Workspace -->
+      <section class="map-panel" id="map-workspace">
+        <div class="map-toolbar">
+          <div class="mode-info">
+            <span class="badge badge-info" id="workflow-mode">IDLE</span>
+            <span class="active-map-lbl" id="active-map-label">No Map Loaded</span>
+          </div>
+          <div class="tool-group">
+            <button class="btn" id="btn-pose-estimate">Pose Estimate</button>
+            <button class="btn" id="btn-nav-goal">Set Goal</button>
+            <button class="btn btn-estop" id="btn-estop">E-STOP</button>
+          </div>
+        </div>
+
+        <div class="map-viewport">
+          <canvas id="map-canvas"></canvas>
+
+          <!-- Compact Teleop Overlay -->
+          <div class="teleop-overlay">
+            <div class="joy-box" id="joystick-zone">
+              <canvas id="joystick-canvas"></canvas>
+              <div class="joy-hint" id="joy-hint">DRIVE / WASD</div>
+            </div>
+            <div class="speed-sliders">
+              <label>
+                <span>Lin <strong id="linear-limit-val">0.26</strong></span>
+                <input type="range" id="linear-limit" min="0.05" max="0.60" step="0.01" value="0.26">
+              </label>
+              <label>
+                <span>Ang <strong id="angular-limit-val">1.0</strong></span>
+                <input type="range" id="angular-limit" min="0.2" max="2.0" step="0.1" value="1.0">
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right: Tabs Panel (Robot & Maps) -->
+      <aside class="side-panel">
+        <div class="tabs-bar">
+          <button class="tab-btn active" data-tab="robot-tab">Robot</button>
+          <button class="tab-btn" data-tab="map-tab">Maps</button>
+        </div>
+
+        <!-- Tab 1: Robot Telemetry -->
+        <div class="tab-pane active" id="robot-tab">
+          <div class="info-card">
+            <h3>Live Velocity</h3>
+            <div class="stat-2col">
+              <div class="stat-box">
+                <strong id="odom-vx">0.00</strong>
+                <span>Linear (m/s)</span>
+              </div>
+              <div class="stat-box">
+                <strong id="odom-wz">0.00</strong>
+                <span>Angular (rad/s)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="info-card">
+            <h3>Localization Pose <span class="pose-src" id="pose-src">(odom)</span></h3>
+            <div class="pose-rows">
+              <div><span>X Position</span><strong id="pose-x">0.00 m</strong></div>
+              <div><span>Y Position</span><strong id="pose-y">0.00 m</strong></div>
+              <div><span>Heading (Yaw)</span><strong id="pose-yaw">0.00 rad</strong></div>
+            </div>
+          </div>
+
+          <div class="info-card">
+            <h3>Quick Links</h3>
+            <div class="quick-actions">
+              <a class="btn btn-primary" href="/manual">Open Mobile Teleop</a>
+              <a class="btn" href="/diagnostics">Open Sensor Diagnostics</a>
+              <a class="btn" href="/config">Open Wi-Fi &amp; Setup</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Maps & Workflow -->
+        <div class="tab-pane" id="map-tab">
+          <div class="info-card">
+            <h3>Operation Workflow</h3>
+            <div class="mode-btns">
+              <button class="btn" id="btn-mode-mapping">Mapping</button>
+              <button class="btn btn-primary" id="btn-mode-nav">Navigate</button>
+              <button class="btn btn-danger" id="btn-mode-idle">Stop</button>
+            </div>
+          </div>
+
+          <div class="info-card hidden" id="save-map-section">
+            <h3>Save Current Map</h3>
+            <div class="inline-form">
+              <input type="text" id="map-save-name-input" placeholder="map_name (a-z, 0-9, _, -)">
+              <button class="btn btn-primary" id="btn-save-map-execute">Save</button>
+            </div>
+          </div>
+
+          <div class="info-card flex-fill">
+            <div class="card-header-inline">
+              <h3>Saved Maps</h3>
+              <button class="btn btn-sm" id="btn-refresh-maps">Refresh</button>
+            </div>
+            <div class="scroll-list" id="saved-maps-list">
+              <div class="placeholder">Loading maps...</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+  <script src="/js/ws_client.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

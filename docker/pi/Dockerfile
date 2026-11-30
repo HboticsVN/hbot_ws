@@ -18,7 +18,10 @@ RUN apt-get update && apt-get install -y \
     ros-jazzy-diagnostic-updater \
     libgeographiclib-dev \
     ros-jazzy-angles \
+    libboost-dev \
     libboost-system-dev \
+    nlohmann-json3-dev \
+    libsqlite3-dev \
     build-essential \
     ros-jazzy-navigation2 \
     ros-jazzy-nav2-bringup \

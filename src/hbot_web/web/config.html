@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>HBOT Setup &amp; Wi-Fi Config</title>
+  <link rel="stylesheet" href="/css/common.css">
+  <link rel="stylesheet" href="/css/config.css">
+</head>
+<body>
+  <div class="cfg-app">
+    <header class="topbar">
+      <div class="topbar-brand-row">
+        <span class="conn-dot" id="conn-dot"></span>
+        <span>HBOT</span>
+      </div>
+      <div class="topbar-main-row">
+        <div class="page-title">CONFIG</div>
+
+        <nav class="nav-links">
+          <a class="nav-link" href="/">Auto</a>
+          <a class="nav-link" href="/manual">Manual</a>
+          <a class="nav-link" href="/diagnostics">Diag</a>
+          <a class="nav-link active" href="/config">Config</a>
+        </nav>
+
+        <div class="metrics-row">
+          <span class="pill" id="ip-pill">IP: --</span>
+          <span class="pill" id="wifi-pill">WiFi: --</span>
+          <span class="pill" id="bat-pill">BAT: --%</span>
+          <span class="pill" id="rtt-pill">RTT: --</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="cfg-grid">
+      <!-- Card 1: Wi-Fi Mode & Network Status -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Wi-Fi Operation Mode</h2>
+            <div class="subline" id="cfg-iface">Interface: wlan0</div>
+          </div>
+          <label class="mode-switch">
+            <span id="lbl-sta" class="mode-lbl active">STA</span>
+            <input type="checkbox" id="wifi-mode-toggle">
+            <span class="switch-track"></span>
+            <span id="lbl-ap" class="mode-lbl">AP</span>
+          </label>
+        </div>
+
+        <div class="wifi-banner ok" id="wifi-sta-banner">
+          Client Mode (STA) active — connected to <strong id="sta-ssid-val">--</strong>
+        </div>
+        <div class="wifi-banner warn hidden" id="wifi-ap-banner">
+          Hotspot Active: <strong id="ap-ssid-val">hbot_ap</strong> &middot; Gateway <strong id="ap-ip-val">10.42.0.1</strong> (Pass: <code>12345678</code>)
+        </div>
+
+        <div class="kv-grid">
+          <div class="kv"><span>IP Address</span><strong id="net-ip">--</strong></div>
+          <div class="kv"><span>Signal</span><strong id="net-signal">0%</strong></div>
+          <div class="kv"><span>TX / RX</span><strong id="net-speed">0 / 0 KB/s</strong></div>
+          <div class="kv"><span>CPU / RAM</span><strong id="net-sys">--% / --%</strong></div>
+        </div>
+      </section>
+
+      <!-- Card 2: Saved Wi-Fi Profiles -->
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Saved Connections</h2>
+            <div class="subline">Stored NetworkManager profiles</div>
+          </div>
+          <button class="btn btn-sm" id="btn-refresh-saved">Refresh</button>
+        </div>
+        <div class="scroll-list" id="wifi-saved-list">
+          <div class="placeholder">Loading saved connections...</div>
+        </div>
+      </section>
+
+      <!-- Card 3: Visible Wi-Fi Networks -->
+      <section class="card card-full">
+        <div class="card-head">
+          <div>
+            <h2>Visible Wi-Fi Networks</h2>
+            <div class="subline">Tap a network to connect (AP mode auto-restores if connection fails)</div>
+          </div>
+          <div class="head-actions">
+            <button class="btn btn-sm" id="btn-manual-wifi">+ Manual SSID</button>
+            <button class="btn btn-sm btn-primary" id="btn-scan-wifi">Scan</button>
+          </div>
+        </div>
+        <div class="scroll-list tall" id="wifi-networks-list">
+          <div class="placeholder">Click Scan to search nearby Wi-Fi networks...</div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Wi-Fi Password / Manual Connect Modal -->
+  <div class="modal hidden" id="password-modal">
+    <div class="modal-box">
+      <div class="card-head">
+        <h3>Connect to Wi-Fi</h3>
+        <button class="btn btn-sm" id="close-modal">&times;</button>
+      </div>
+      <div id="modal-ssid-group" class="hidden">
+        <label class="field-lbl">Network SSID</label>
+        <input type="text" id="wifi-ssid-input" placeholder="Enter SSID name">
+      </div>
+      <p id="modal-ssid-text">Enter password for <strong id="modal-ssid-name"></strong></p>
+      <input type="password" id="wifi-password-input" placeholder="Password (leave blank for open network)">
+      <div class="modal-actions">
+        <button class="btn" id="btn-cancel-connect">Cancel</button>
+        <button class="btn btn-primary" id="btn-confirm-connect">Connect</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toast-container"></div>
+  <script src="/js/ws_client.js"></script>
+  <script src="/js/config.js"></script>
+</body>
+</html>
