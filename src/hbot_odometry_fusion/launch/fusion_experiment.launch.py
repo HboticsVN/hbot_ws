@@ -126,8 +126,23 @@ def launch_setup(context, *args, **kwargs):
                 parameters=[injector_params],
             ))
         else:
-            # On real-robot rosbag replay: no artificial noise; for C1 relay raw /odom_wheel -> /odom + TF
-            if not use_ekf:
+            # On real-robot rosbag replay: sanitize IMU (-1 -> valid cov) & wheel twist cov
+            if use_ekf:
+                actions.append(Node(
+                    package='hbot_odometry_fusion',
+                    executable='real_sensor_sanitizer',
+                    name='real_sensor_sanitizer',
+                    output='screen',
+                    parameters=[{
+                        'use_sim_time': use_sim_time,
+                        'imu_in_topic': '/imu_raw',
+                        'imu_out_topic': '/imu',
+                        'odom_in_topic': wheel_input_topic,
+                        'odom_out_topic': '/odom_wheel_input',
+                    }],
+                ))
+            else:
+                # For C1 (wheel-only): integrate clean raw wheel velocity -> /odom + TF from (0,0,0)
                 actions.append(Node(
                     package='hbot_odometry_fusion',
                     executable='odom_noise_injector',
@@ -227,8 +242,6 @@ def launch_setup(context, *args, **kwargs):
         }
         ekf_config = os.path.join(pkg_fusion, 'config', ekf_yaml_map[mode])
         ekf_remaps = [('odometry/filtered', '/odom')]
-        if real_robot:
-            ekf_remaps.append(('/odom_wheel_input', wheel_input_topic))
         actions.append(Node(
             package='robot_localization',
             executable='ekf_node',

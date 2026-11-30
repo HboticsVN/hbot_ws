@@ -30,6 +30,7 @@ setup(
             'plot_benchmark = hbot_odometry_fusion.plot_benchmark:main',
             'degeneracy_adaptive_gate = hbot_odometry_fusion.degeneracy_adaptive_gate:main',
             'aggregate_seeds = hbot_odometry_fusion.aggregate_seeds:main',
+            'real_sensor_sanitizer = hbot_odometry_fusion.real_sensor_sanitizer:main',
         ],
     },
 )

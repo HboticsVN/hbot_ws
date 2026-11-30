@@ -34,8 +34,13 @@ mkdir -p "$OUT_ROOT"
 
 if [ "$REAL_ROBOT" = "true" ]; then
   MODES=(c1_wheel c_laser_only c2_wheel_imu c3_wheel_laser c4_full c5_adaptive)
-  WHEEL_TOPIC="/odom_wheel"
-  BAG_PLAY_ARGS=(--clock --rate "$RATE" --remap /odom:=/odom_bag_ignored /tf:=/tf_bag_ignored)
+  WHEEL_TOPIC="/odom_wheel_raw"
+  # Auto-detect whether the bag recorded wheel odometry on /odom_wheel or /odom
+  if [ -f "$BAG_DIR/metadata.yaml" ] && grep -q "name: /odom_wheel$" "$BAG_DIR/metadata.yaml"; then
+    BAG_PLAY_ARGS=(--clock --rate "$RATE" --remap /odom_wheel:=/odom_wheel_raw /odom:=/odom_bag_ignored /imu:=/imu_raw /tf:=/tf_bag_ignored)
+  else
+    BAG_PLAY_ARGS=(--clock --rate "$RATE" --remap /odom:=/odom_wheel_raw /imu:=/imu_raw /tf:=/tf_bag_ignored)
+  fi
 else
   MODES=(c0_clean c_laser_only c1_wheel c2_wheel_imu c3_wheel_laser c4_full c5_adaptive)
   WHEEL_TOPIC="/ground_truth/odom"
