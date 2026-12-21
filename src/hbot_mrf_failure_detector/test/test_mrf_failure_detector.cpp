@@ -1,0 +1,125 @@
+#include <cmath>
+#include <random>
+#include <vector>
+
+#include <gtest/gtest.h>
+
+#include "hbot_mrf_failure_detector/distance_field.hpp"
+#include "hbot_mrf_failure_detector/mrf_failure_detector.hpp"
+#include "hbot_mrf_failure_detector/scan_utils.hpp"
+
+using hbot_mrf::DistanceField;
+using hbot_mrf::MRFFailureDetector;
+using hbot_mrf::MRFParams;
+using hbot_mrf::Point2D;
+using hbot_mrf::Pose2D;
+
+TEST(DistanceFieldTest, SyntheticBoxWallDistances) {
+  // 100x100 grid at 0.05 m/px, origin (-2.5, -2.5). Single vertical wall at gx=50 (x in [0.0, 0.05]).
+  const int w = 100;
+  const int h = 100;
+  const double res = 0.05;
+  std::vector<int8_t> data(w * h, 0);
+  for (int gy = 0; gy < h; ++gy) {
+    data[gy * w + 50] = 100;
+  }
+
+  DistanceField df;
+  df.loadFromGrid(w, h, res, -2.5, -2.5, data, 65);
+  ASSERT_TRUE(df.isReady());
+
+  EXPECT_NEAR(df.query(0.02, 0.0, 0.6), 0.0, 1e-4);
+  EXPECT_NEAR(df.query(0.22, 0.0, 0.6), 0.20, 0.051);
+  EXPECT_NEAR(df.query(-0.33, 0.0, 0.6), 0.35, 0.051);
+  // Clamped above max_dist
+  EXPECT_DOUBLE_EQ(df.query(1.5, 0.0, 0.6), 0.6);
+  // Out of bounds returns max_dist
+  EXPECT_DOUBLE_EQ(df.query(100.0, 0.0, 0.6), 0.6);
+}
+
+TEST(ScanUtilsTest, LaserOffsetAndVoxelDeterminism) {
+  // Single forward beam of range 1.0 m at angle 0.0
+  std::vector<float> ranges = {1.0f, std::numeric_limits<float>::infinity(), 0.05f, 9.0f};
+  auto base_pts = hbot_mrf::laserScanToBasePoints(ranges, 0.0, 0.1, 0.12, 8.0, 0.0425, 0.0, 0.0);
+  ASSERT_EQ(base_pts.size(), 1u);
+  EXPECT_NEAR(base_pts[0].x, 1.0425, 1e-6);
+  EXPECT_NEAR(base_pts[0].y, 0.0, 1e-6);
+
+  // Rotate base by 90 deg CCW and translate (1, 2)
+  auto map_pts = hbot_mrf::transformPoints(base_pts, Pose2D{1.0, 2.0, M_PI / 2.0});
+  ASSERT_EQ(map_pts.size(), 1u);
+  EXPECT_NEAR(map_pts[0].x, 1.0, 1e-6);
+  EXPECT_NEAR(map_pts[0].y, 3.0425, 1e-6);
+
+  // Deterministic voxel downsampling
+  std::vector<Point2D> dense = {{0.01, 0.01}, {0.03, 0.03}, {0.25, 0.25}, {0.27, 0.27}};
+  auto ds1 = hbot_mrf::voxelGridDownsample(dense, 0.10);
+  auto ds2 = hbot_mrf::voxelGridDownsample(dense, 0.10);
+  ASSERT_EQ(ds1.size(), 2u);
+  ASSERT_EQ(ds2.size(), 2u);
+  EXPECT_DOUBLE_EQ(ds1[0].x, ds2[0].x);
+  EXPECT_DOUBLE_EQ(ds1[1].y, ds2[1].y);
+  EXPECT_NEAR(ds1[0].x, 0.02, 1e-6);
+  EXPECT_NEAR(ds1[1].x, 0.26, 1e-6);
+}
+
+TEST(MRFFailureDetectorTest, SyntheticCasesAndDeterminism) {
+  std::mt19937 rng(7);
+  std::normal_distribution<double> aligned_noise(0.0, 0.02);
+  std::uniform_real_distribution<double> unk_dist(0.40, 0.60);
+  std::uniform_real_distribution<double> shift_dist(0.08, 0.20);
+
+  // 1. Pure aligned
+  std::vector<double> e_aligned(80);
+  for (auto& e : e_aligned) e = std::min(0.6, std::abs(aligned_noise(rng)));
+
+  // 2. Aligned + 30% unknown
+  std::vector<double> e_unk(80);
+  for (int i = 0; i < 56; ++i) e_unk[i] = std::min(0.6, std::abs(aligned_noise(rng)));
+  for (int i = 56; i < 80; ++i) e_unk[i] = unk_dist(rng);
+
+  // 3. Small shift (~0.15 m)
+  std::vector<double> e_shift(80);
+  for (auto& e : e_shift) e = shift_dist(rng);
+
+  // 4. Huge shift (saturated at e_max = 0.6)
+  std::vector<double> e_huge(80, 0.6);
+
+  MRFParams p_als;
+  p_als.unknown_ratio_threshold = 0.70;
+  MRFFailureDetector det_als(p_als);
+
+  const auto r1 = det_als.detect(e_aligned);
+  ASSERT_TRUE(r1.valid);
+  EXPECT_LT(r1.failure_probability, 0.05);
+
+  const auto r1_repeat = det_als.detect(e_aligned);
+  EXPECT_DOUBLE_EQ(r1.failure_probability, r1_repeat.failure_probability);
+
+  const auto r2 = det_als.detect(e_unk);
+  ASSERT_TRUE(r2.valid);
+  EXPECT_LT(r2.failure_probability, 0.05);
+  EXPECT_NEAR(r2.expected_unk_ratio, 0.30, 0.08);
+
+  const auto r3 = det_als.detect(e_shift);
+  ASSERT_TRUE(r3.valid);
+  EXPECT_GT(r3.failure_probability, 0.95);
+
+  const auto r4_als = det_als.detect(e_huge);
+  ASSERT_TRUE(r4_als.valid);
+  EXPECT_GT(r4_als.failure_probability, 0.95);
+
+  // Pure RA-L 2019 MIS-only rule misses saturated huge offsets (known limitation)
+  MRFParams p_paper;
+  p_paper.unknown_ratio_threshold = 1.01;
+  MRFFailureDetector det_paper(p_paper);
+  const auto r4_paper = det_paper.detect(e_huge);
+  ASSERT_TRUE(r4_paper.valid);
+  EXPECT_TRUE(std::isfinite(r4_paper.failure_probability));
+  EXPECT_LT(r4_paper.failure_probability, 0.05);
+
+  // Too few residuals returns invalid cleanly
+  const auto r_few = det_als.detect({0.01, 0.02, 0.03});
+  EXPECT_FALSE(r_few.valid);
+  EXPECT_DOUBLE_EQ(r_few.failure_probability, -1.0);
+}
