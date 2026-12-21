@@ -20,8 +20,8 @@ find_package(std_msgs REQUIRED)
 find_package(visualization_msgs REQUIRED)
 find_package(tf2 REQUIRED)
 find_package(tf2_ros REQUIRED)
-find_package(rosbag2_cpp REQUIRED)
-find_package(rosbag2_storage REQUIRED)
+find_package(rosbag2_cpp QUIET)
+find_package(rosbag2_storage QUIET)
 find_package(OpenCV REQUIRED COMPONENTS core imgproc imgcodecs)
 find_package(yaml-cpp REQUIRED)
 
@@ -60,36 +60,6 @@ ament_target_dependencies(mrf_failure_detector_node
   tf2_ros
 )
 
-# Offline Phase 1 rosbag2 evaluator
-add_executable(phase1_bag_evaluator
-  src/phase1_bag_evaluator.cpp
-)
-target_link_libraries(phase1_bag_evaluator
-  mrf_failure_detector_core
-)
-ament_target_dependencies(phase1_bag_evaluator
-  rclcpp
-  rosbag2_cpp
-  rosbag2_storage
-  sensor_msgs
-  nav_msgs
-)
-
-# Offline Phase 2 clutter + temporal reliability evaluator
-add_executable(phase2_clutter_temporal_evaluator
-  src/phase2_clutter_temporal_evaluator.cpp
-)
-target_link_libraries(phase2_clutter_temporal_evaluator
-  mrf_failure_detector_core
-)
-ament_target_dependencies(phase2_clutter_temporal_evaluator
-  rclcpp
-  rosbag2_cpp
-  rosbag2_storage
-  sensor_msgs
-  nav_msgs
-)
-
 install(TARGETS
   mrf_failure_detector_core
   ARCHIVE DESTINATION lib
@@ -99,16 +69,54 @@ install(TARGETS
 
 install(TARGETS
   mrf_failure_detector_node
-  phase1_bag_evaluator
-  phase2_clutter_temporal_evaluator
   DESTINATION lib/${PROJECT_NAME}
 )
+
+if(rosbag2_cpp_FOUND AND rosbag2_storage_FOUND)
+  # Offline Phase 1 rosbag2 evaluator
+  add_executable(phase1_bag_evaluator
+    src/phase1_bag_evaluator.cpp
+  )
+  target_link_libraries(phase1_bag_evaluator
+    mrf_failure_detector_core
+  )
+  ament_target_dependencies(phase1_bag_evaluator
+    rclcpp
+    rosbag2_cpp
+    rosbag2_storage
+    sensor_msgs
+    nav_msgs
+  )
+
+  # Offline Phase 2 clutter + temporal reliability evaluator
+  add_executable(phase2_clutter_temporal_evaluator
+    src/phase2_clutter_temporal_evaluator.cpp
+  )
+  target_link_libraries(phase2_clutter_temporal_evaluator
+    mrf_failure_detector_core
+  )
+  ament_target_dependencies(phase2_clutter_temporal_evaluator
+    rclcpp
+    rosbag2_cpp
+    rosbag2_storage
+    sensor_msgs
+    nav_msgs
+  )
+
+  install(TARGETS
+    phase1_bag_evaluator
+    phase2_clutter_temporal_evaluator
+    DESTINATION lib/${PROJECT_NAME}
+  )
+else()
+  message(STATUS "rosbag2_cpp not found; building online node only (ARM64/Pi friendly).")
+endif()
 
 install(DIRECTORY include/
   DESTINATION include
 )
 
-install(DIRECTORY config maps worlds
+install(DIRECTORY config launch maps rviz worlds
   DESTINATION share/${PROJECT_NAME}
 )
 
@@ -117,8 +125,28 @@ install(PROGRAMS
   scripts/generate_cluttered_worlds.py
   scripts/house_patrol_driver.py
   scripts/record_house_sim_bag.sh
+  scripts/odom_to_tf_bridge.py
+  scripts/online_phase3_logger.py
+  scripts/phase3_scenario_driver.py
+  scripts/run_phase3_online_benchmark.sh
   scripts/analyze_phase1_results.py
   scripts/analyze_phase2_results.py
+  scripts/analyze_phase3_results.py
+  DESTINATION lib/${PROJECT_NAME}
+)
+
+install(PROGRAMS
+  scripts/generate_house_gt_map.py
+  scripts/generate_cluttered_worlds.py
+  scripts/house_patrol_driver.py
+  scripts/record_house_sim_bag.sh
+  scripts/odom_to_tf_bridge.py
+  scripts/online_phase3_logger.py
+  scripts/phase3_scenario_driver.py
+  scripts/run_phase3_online_benchmark.sh
+  scripts/analyze_phase1_results.py
+  scripts/analyze_phase2_results.py
+  scripts/analyze_phase3_results.py
   DESTINATION share/${PROJECT_NAME}/scripts
 )
 

@@ -10,10 +10,11 @@ mrf_failure_detector_node:
     max_residual_error: 0.60
     residual_error_resolution: 0.05
 
-    # Akai et al. (RA-L 2019) likelihood parameters
+    # Phase 2 verified tuned-safe likelihood parameters (peak ratio 1.75x at e=0)
+    # Alternative paper RA-L 2019 values: stddev=0.075, lambda=10.1
     normal_distribution_mean: 0.0
-    normal_distribution_stddev: 0.075
-    exponential_distribution_lambda: 10.1
+    normal_distribution_stddev: 0.060
+    exponential_distribution_lambda: 7.5
 
     # MRF-FCLV inference & sampling parameters
     min_valid_residual_errors: 10

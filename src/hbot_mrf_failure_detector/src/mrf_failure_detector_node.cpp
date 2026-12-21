@@ -76,6 +76,19 @@ public:
     const auto pose_topic = declare_parameter<std::string>("pose_topic", "/eval/pose");
     const auto scan_topic = declare_parameter<std::string>("scan_topic", "/scan");
     const auto map_topic = declare_parameter<std::string>("map_topic", "/map");
+    const auto map_yaml_file = declare_parameter<std::string>("map_yaml_file", "");
+
+    if (!map_yaml_file.empty()) {
+      if (df_.loadFromYaml(map_yaml_file)) {
+        RCLCPP_INFO(
+          get_logger(), "Preloaded distance field from YAML '%s' (%dx%d, res=%.3f)",
+          map_yaml_file.c_str(), df_.metadata().width, df_.metadata().height,
+          df_.metadata().resolution);
+      } else {
+        RCLCPP_WARN(get_logger(), "Failed to preload map YAML '%s'; waiting for %s",
+          map_yaml_file.c_str(), map_topic.c_str());
+      }
+    }
 
     auto map_qos = rclcpp::QoS(rclcpp::KeepLast(1)).transient_local().reliable();
     map_sub_ = create_subscription<nav_msgs::msg::OccupancyGrid>(
@@ -95,6 +108,7 @@ public:
     failure_prob_pub_ = create_publisher<std_msgs::msg::Float32>("/mrf/failure_prob", 10);
     is_failed_pub_ = create_publisher<std_msgs::msg::Bool>("/mrf/is_failed", 10);
     mis_ratio_pub_ = create_publisher<std_msgs::msg::Float32>("/mrf/misalignment_ratio", 10);
+    mean_residual_pub_ = create_publisher<std_msgs::msg::Float32>("/mrf/mean_residual", 10);
     reliability_pub_ = create_publisher<std_msgs::msg::Float32>("/mrf/reliability", 10);
     temporal_is_failed_pub_ = create_publisher<std_msgs::msg::Bool>("/mrf/temporal_is_failed", 10);
     marker_pub_ =
@@ -145,6 +159,16 @@ private:
       const auto& q = tf.transform.rotation;
       pose_out = {t.x, t.y, yawFromQuat(q.x, q.y, q.z, q.w)};
       return true;
+    } catch (const tf2::ExtrapolationException&) {
+      try {
+        const auto tf = tf_buffer_.lookupTransform(map_frame_, base_frame_, tf2::TimePointZero);
+        const auto& t = tf.transform.translation;
+        const auto& q = tf.transform.rotation;
+        pose_out = {t.x, t.y, yawFromQuat(q.x, q.y, q.z, q.w)};
+        return true;
+      } catch (const tf2::TransformException&) {
+        return false;
+      }
     } catch (const tf2::TransformException&) {
       return false;
     }
@@ -192,6 +216,10 @@ private:
     std_msgs::msg::Float32 mis_msg;
     mis_msg.data = static_cast<float>(res.expected_mis_ratio);
     mis_ratio_pub_->publish(mis_msg);
+
+    std_msgs::msg::Float32 mr_msg;
+    mr_msg.data = static_cast<float>(res.mean_residual);
+    mean_residual_pub_->publish(mr_msg);
 
     std_msgs::msg::Float32 rel_msg;
     rel_msg.data = static_cast<float>(t_state.reliability);
@@ -302,6 +330,7 @@ private:
   rclcpp::Publisher<std_msgs::msg::Float32>::SharedPtr failure_prob_pub_;
   rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr is_failed_pub_;
   rclcpp::Publisher<std_msgs::msg::Float32>::SharedPtr mis_ratio_pub_;
+  rclcpp::Publisher<std_msgs::msg::Float32>::SharedPtr mean_residual_pub_;
   rclcpp::Publisher<std_msgs::msg::Float32>::SharedPtr reliability_pub_;
   rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr temporal_is_failed_pub_;
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr marker_pub_;
