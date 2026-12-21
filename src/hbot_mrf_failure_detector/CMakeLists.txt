@@ -30,6 +30,7 @@ add_library(mrf_failure_detector_core STATIC
   src/distance_field.cpp
   src/scan_utils.cpp
   src/mrf_failure_detector.cpp
+  src/temporal_reliability_filter.cpp
 )
 target_include_directories(mrf_failure_detector_core PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -74,6 +75,21 @@ ament_target_dependencies(phase1_bag_evaluator
   nav_msgs
 )
 
+# Offline Phase 2 clutter + temporal reliability evaluator
+add_executable(phase2_clutter_temporal_evaluator
+  src/phase2_clutter_temporal_evaluator.cpp
+)
+target_link_libraries(phase2_clutter_temporal_evaluator
+  mrf_failure_detector_core
+)
+ament_target_dependencies(phase2_clutter_temporal_evaluator
+  rclcpp
+  rosbag2_cpp
+  rosbag2_storage
+  sensor_msgs
+  nav_msgs
+)
+
 install(TARGETS
   mrf_failure_detector_core
   ARCHIVE DESTINATION lib
@@ -84,6 +100,7 @@ install(TARGETS
 install(TARGETS
   mrf_failure_detector_node
   phase1_bag_evaluator
+  phase2_clutter_temporal_evaluator
   DESTINATION lib/${PROJECT_NAME}
 )
 
@@ -91,15 +108,17 @@ install(DIRECTORY include/
   DESTINATION include
 )
 
-install(DIRECTORY config maps
+install(DIRECTORY config maps worlds
   DESTINATION share/${PROJECT_NAME}
 )
 
 install(PROGRAMS
   scripts/generate_house_gt_map.py
+  scripts/generate_cluttered_worlds.py
   scripts/house_patrol_driver.py
   scripts/record_house_sim_bag.sh
   scripts/analyze_phase1_results.py
+  scripts/analyze_phase2_results.py
   DESTINATION share/${PROJECT_NAME}/scripts
 )
 

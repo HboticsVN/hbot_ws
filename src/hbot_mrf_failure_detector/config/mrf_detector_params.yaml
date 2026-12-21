@@ -26,6 +26,17 @@ mrf_failure_detector_node:
     use_fclv: true
     rng_seed: 42
 
+    # Temporal Bayes reliability filter (Mức 1)
+    temporal_initial_reliability: 0.95
+    temporal_base_decay: 0.01
+    temporal_dist_decay_rate: 0.05
+    temporal_yaw_decay_rate: 0.05
+    temporal_recovery_prob: 0.02
+    temporal_sensor_tpr: 0.85
+    temporal_sensor_fpr: 0.15
+    temporal_fail_threshold: 0.30
+    temporal_recover_threshold: 0.70
+
     # ROS interface
     map_frame: "map"
     base_frame: "base_footprint"

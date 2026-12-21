@@ -16,6 +16,7 @@
 #include "hbot_mrf_failure_detector/distance_field.hpp"
 #include "hbot_mrf_failure_detector/mrf_failure_detector.hpp"
 #include "hbot_mrf_failure_detector/scan_utils.hpp"
+#include "hbot_mrf_failure_detector/temporal_reliability_filter.hpp"
 
 namespace hbot_mrf {
 
@@ -57,6 +58,18 @@ public:
     p.rng_seed = static_cast<uint32_t>(declare_parameter<int>("rng_seed", 42));
     detector_.setParams(p);
 
+    TemporalFilterParams tfp;
+    tfp.initial_reliability = declare_parameter<double>("temporal_initial_reliability", 0.95);
+    tfp.base_decay = declare_parameter<double>("temporal_base_decay", 0.01);
+    tfp.dist_decay_rate = declare_parameter<double>("temporal_dist_decay_rate", 0.05);
+    tfp.yaw_decay_rate = declare_parameter<double>("temporal_yaw_decay_rate", 0.05);
+    tfp.recovery_prob = declare_parameter<double>("temporal_recovery_prob", 0.02);
+    tfp.sensor_tpr = declare_parameter<double>("temporal_sensor_tpr", 0.85);
+    tfp.sensor_fpr = declare_parameter<double>("temporal_sensor_fpr", 0.15);
+    tfp.fail_threshold = declare_parameter<double>("temporal_fail_threshold", 0.30);
+    tfp.recover_threshold = declare_parameter<double>("temporal_recover_threshold", 0.70);
+    temporal_filter_.setParams(tfp);
+
     map_frame_ = declare_parameter<std::string>("map_frame", "map");
     base_frame_ = declare_parameter<std::string>("base_frame", "base_footprint");
     use_pose_topic_ = declare_parameter<bool>("use_pose_topic", false);
@@ -82,6 +95,8 @@ public:
     failure_prob_pub_ = create_publisher<std_msgs::msg::Float32>("/mrf/failure_prob", 10);
     is_failed_pub_ = create_publisher<std_msgs::msg::Bool>("/mrf/is_failed", 10);
     mis_ratio_pub_ = create_publisher<std_msgs::msg::Float32>("/mrf/misalignment_ratio", 10);
+    reliability_pub_ = create_publisher<std_msgs::msg::Float32>("/mrf/reliability", 10);
+    temporal_is_failed_pub_ = create_publisher<std_msgs::msg::Bool>("/mrf/temporal_is_failed", 10);
     marker_pub_ =
       create_publisher<visualization_msgs::msg::MarkerArray>("/mrf/classified_points", 10);
 
@@ -155,6 +170,17 @@ private:
       return;
     }
 
+    double delta_dist = 0.0;
+    double delta_yaw = 0.0;
+    if (has_prev_pose_) {
+      delta_dist = std::hypot(pose.x - prev_pose_.x, pose.y - prev_pose_.y);
+      delta_yaw = std::atan2(std::sin(pose.yaw - prev_pose_.yaw), std::cos(pose.yaw - prev_pose_.yaw));
+    }
+    prev_pose_ = pose;
+    has_prev_pose_ = true;
+
+    const auto t_state = temporal_filter_.update(res.failure_probability, delta_dist, delta_yaw);
+
     std_msgs::msg::Float32 fp_msg;
     fp_msg.data = static_cast<float>(res.failure_probability);
     failure_prob_pub_->publish(fp_msg);
@@ -167,13 +193,23 @@ private:
     mis_msg.data = static_cast<float>(res.expected_mis_ratio);
     mis_ratio_pub_->publish(mis_msg);
 
-    publishMarkers(msg->header.stamp, map_pts, res);
+    std_msgs::msg::Float32 rel_msg;
+    rel_msg.data = static_cast<float>(t_state.reliability);
+    reliability_pub_->publish(rel_msg);
+
+    std_msgs::msg::Bool tfail_msg;
+    tfail_msg.data = t_state.is_failed;
+    temporal_is_failed_pub_->publish(tfail_msg);
+
+    publishMarkers(msg->header.stamp, pose, map_pts, res, t_state);
   }
 
   void publishMarkers(
     const builtin_interfaces::msg::Time& stamp,
+    const Pose2D& pose,
     const std::vector<Point2D>& map_pts,
-    const DetectionResult& res) {
+    const DetectionResult& res,
+    const TemporalFilterState& t_state) {
     visualization_msgs::msg::MarkerArray ma;
     const char* ns_names[3] = {"aligned", "misaligned", "unknown"};
     const float colors[3][3] = {
@@ -212,6 +248,32 @@ private:
       ma.markers[cls].points.push_back(gp);
     }
 
+    {
+      visualization_msgs::msg::Marker txt;
+      txt.header.frame_id = map_frame_;
+      txt.header.stamp = stamp;
+      txt.ns = "status";
+      txt.id = 100;
+      txt.type = visualization_msgs::msg::Marker::TEXT_VIEW_FACING;
+      txt.action = visualization_msgs::msg::Marker::ADD;
+      txt.pose.position.x = pose.x;
+      txt.pose.position.y = pose.y;
+      txt.pose.position.z = 0.65;
+      txt.scale.z = 0.22;
+      txt.color.a = 1.0f;
+      if (t_state.is_failed) {
+        txt.color.r = 0.95f; txt.color.g = 0.15f; txt.color.b = 0.15f;
+      } else {
+        txt.color.r = 0.1f; txt.color.g = 0.9f; txt.color.b = 0.1f;
+      }
+      char buf[128];
+      std::snprintf(
+        buf, sizeof(buf), "r_t=%.2f | p_fail=%.2f | %s",
+        t_state.reliability, res.failure_probability, t_state.is_failed ? "FAILED" : "OK");
+      txt.text = buf;
+      ma.markers.push_back(txt);
+    }
+
     marker_pub_->publish(ma);
   }
 
@@ -223,10 +285,13 @@ private:
   std::string base_frame_;
   bool use_pose_topic_ = false;
   bool has_pose_ = false;
+  bool has_prev_pose_ = false;
   Pose2D latest_pose_;
+  Pose2D prev_pose_;
 
   DistanceField df_;
   MRFFailureDetector detector_;
+  TemporalReliabilityFilter temporal_filter_;
 
   tf2_ros::Buffer tf_buffer_;
   tf2_ros::TransformListener tf_listener_;
@@ -237,6 +302,8 @@ private:
   rclcpp::Publisher<std_msgs::msg::Float32>::SharedPtr failure_prob_pub_;
   rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr is_failed_pub_;
   rclcpp::Publisher<std_msgs::msg::Float32>::SharedPtr mis_ratio_pub_;
+  rclcpp::Publisher<std_msgs::msg::Float32>::SharedPtr reliability_pub_;
+  rclcpp::Publisher<std_msgs::msg::Bool>::SharedPtr temporal_is_failed_pub_;
   rclcpp::Publisher<visualization_msgs::msg::MarkerArray>::SharedPtr marker_pub_;
 };
 

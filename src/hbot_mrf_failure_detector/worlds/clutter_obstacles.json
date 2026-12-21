@@ -1,0 +1,354 @@
+{
+  "moderate": [
+    {
+      "name": "clutter_box_w1",
+      "type": "box",
+      "x": -0.25,
+      "y": -5.65,
+      "sx": 0.45,
+      "sy": 0.55,
+      "h": 1.2,
+      "yaw": 0.1
+    },
+    {
+      "name": "clutter_cyl_w2",
+      "type": "cylinder",
+      "x": -2.15,
+      "y": -3.15,
+      "r": 0.22,
+      "h": 1.4
+    },
+    {
+      "name": "clutter_box_w3",
+      "type": "box",
+      "x": -0.35,
+      "y": -7.3,
+      "sx": 0.55,
+      "sy": 0.38,
+      "h": 1.0,
+      "yaw": 0.0
+    },
+    {
+      "name": "clutter_box_nw1",
+      "type": "box",
+      "x": 0.25,
+      "y": -3.2,
+      "sx": 0.55,
+      "sy": 0.45,
+      "h": 1.1,
+      "yaw": 0.2
+    },
+    {
+      "name": "clutter_cyl_nw2",
+      "type": "cylinder",
+      "x": 2.2,
+      "y": -1.25,
+      "r": 0.22,
+      "h": 1.4
+    },
+    {
+      "name": "clutter_box_nw3",
+      "type": "box",
+      "x": 0.15,
+      "y": -1.2,
+      "sx": 0.5,
+      "sy": 0.35,
+      "h": 1.0,
+      "yaw": 0.0
+    },
+    {
+      "name": "clutter_box_ne1",
+      "type": "box",
+      "x": 3.65,
+      "y": -3.25,
+      "sx": 0.5,
+      "sy": 0.5,
+      "h": 1.2,
+      "yaw": 0.3
+    },
+    {
+      "name": "clutter_cyl_ne2",
+      "type": "cylinder",
+      "x": 5.35,
+      "y": -1.4,
+      "r": 0.24,
+      "h": 1.4
+    },
+    {
+      "name": "clutter_box_se1",
+      "type": "box",
+      "x": 5.55,
+      "y": -5.65,
+      "sx": 0.5,
+      "sy": 0.4,
+      "h": 1.1,
+      "yaw": 0.0
+    },
+    {
+      "name": "clutter_cyl_se2",
+      "type": "cylinder",
+      "x": 5.5,
+      "y": -7.35,
+      "r": 0.23,
+      "h": 1.4
+    },
+    {
+      "name": "clutter_box_sc1",
+      "type": "box",
+      "x": 2.85,
+      "y": -7.38,
+      "sx": 0.55,
+      "sy": 0.32,
+      "h": 1.0,
+      "yaw": 0.0
+    }
+  ],
+  "heavy": [
+    {
+      "name": "clutter_box_w1",
+      "type": "box",
+      "x": -0.25,
+      "y": -5.65,
+      "sx": 0.45,
+      "sy": 0.55,
+      "h": 1.2,
+      "yaw": 0.1
+    },
+    {
+      "name": "clutter_cyl_w2",
+      "type": "cylinder",
+      "x": -2.15,
+      "y": -3.15,
+      "r": 0.22,
+      "h": 1.4
+    },
+    {
+      "name": "clutter_box_w3",
+      "type": "box",
+      "x": -0.35,
+      "y": -7.3,
+      "sx": 0.55,
+      "sy": 0.38,
+      "h": 1.0,
+      "yaw": 0.0
+    },
+    {
+      "name": "clutter_box_nw1",
+      "type": "box",
+      "x": 0.25,
+      "y": -3.2,
+      "sx": 0.55,
+      "sy": 0.45,
+      "h": 1.1,
+      "yaw": 0.2
+    },
+    {
+      "name": "clutter_cyl_nw2",
+      "type": "cylinder",
+      "x": 2.2,
+      "y": -1.25,
+      "r": 0.22,
+      "h": 1.4
+    },
+    {
+      "name": "clutter_box_nw3",
+      "type": "box",
+      "x": 0.15,
+      "y": -1.2,
+      "sx": 0.5,
+      "sy": 0.35,
+      "h": 1.0,
+      "yaw": 0.0
+    },
+    {
+      "name": "clutter_box_ne1",
+      "type": "box",
+      "x": 3.65,
+      "y": -3.25,
+      "sx": 0.5,
+      "sy": 0.5,
+      "h": 1.2,
+      "yaw": 0.3
+    },
+    {
+      "name": "clutter_cyl_ne2",
+      "type": "cylinder",
+      "x": 5.35,
+      "y": -1.4,
+      "r": 0.24,
+      "h": 1.4
+    },
+    {
+      "name": "clutter_box_se1",
+      "type": "box",
+      "x": 5.55,
+      "y": -5.65,
+      "sx": 0.5,
+      "sy": 0.4,
+      "h": 1.1,
+      "yaw": 0.0
+    },
+    {
+      "name": "clutter_cyl_se2",
+      "type": "cylinder",
+      "x": 5.5,
+      "y": -7.35,
+      "r": 0.23,
+      "h": 1.4
+    },
+    {
+      "name": "clutter_box_sc1",
+      "type": "box",
+      "x": 2.85,
+      "y": -7.38,
+      "sx": 0.55,
+      "sy": 0.32,
+      "h": 1.0,
+      "yaw": 0.0
+    },
+    {
+      "name": "clutter_cyl_w4",
+      "type": "cylinder",
+      "x": -0.25,
+      "y": -6.55,
+      "r": 0.2,
+      "h": 1.3
+    },
+    {
+      "name": "clutter_box_w5",
+      "type": "box",
+      "x": -2.15,
+      "y": -6.95,
+      "sx": 0.45,
+      "sy": 0.55,
+      "h": 1.2,
+      "yaw": 0.0
+    },
+    {
+      "name": "clutter_cyl_w6",
+      "type": "cylinder",
+      "x": -2.15,
+      "y": -5.2,
+      "r": 0.2,
+      "h": 1.4
+    },
+    {
+      "name": "clutter_cyl_nw4",
+      "type": "cylinder",
+      "x": -0.75,
+      "y": -3.15,
+      "r": 0.22,
+      "h": 1.4
+    },
+    {
+      "name": "clutter_box_nw5",
+      "type": "box",
+      "x": 0.9,
+      "y": -3.2,
+      "sx": 0.42,
+      "sy": 0.42,
+      "h": 1.3,
+      "yaw": 0.15
+    },
+    {
+      "name": "clutter_cyl_nw6",
+      "type": "cylinder",
+      "x": 1.15,
+      "y": -1.25,
+      "r": 0.2,
+      "h": 1.4
+    },
+    {
+      "name": "clutter_box_ne3",
+      "type": "box",
+      "x": 3.65,
+      "y": -1.4,
+      "sx": 0.55,
+      "sy": 0.4,
+      "h": 1.1,
+      "yaw": 0.0
+    },
+    {
+      "name": "clutter_cyl_ne4",
+      "type": "cylinder",
+      "x": 5.35,
+      "y": -3.2,
+      "r": 0.24,
+      "h": 1.3
+    },
+    {
+      "name": "clutter_box_ne5",
+      "type": "box",
+      "x": 4.45,
+      "y": -3.15,
+      "sx": 0.42,
+      "sy": 0.42,
+      "h": 1.2,
+      "yaw": 0.4
+    },
+    {
+      "name": "clutter_cyl_se3",
+      "type": "cylinder",
+      "x": 3.7,
+      "y": -5.85,
+      "r": 0.2,
+      "h": 1.4
+    },
+    {
+      "name": "clutter_box_se4",
+      "type": "box",
+      "x": 2.05,
+      "y": -7.3,
+      "sx": 0.4,
+      "sy": 0.4,
+      "h": 1.2,
+      "yaw": 0.0
+    },
+    {
+      "name": "clutter_cyl_se5",
+      "type": "cylinder",
+      "x": -1.6,
+      "y": -1.28,
+      "r": 0.2,
+      "h": 1.3
+    },
+    {
+      "name": "clutter_box_se6",
+      "type": "box",
+      "x": 4.1,
+      "y": -7.35,
+      "sx": 0.48,
+      "sy": 0.32,
+      "h": 1.1,
+      "yaw": 0.0
+    },
+    {
+      "name": "clutter_cyl_se7",
+      "type": "cylinder",
+      "x": 2.25,
+      "y": -5.85,
+      "r": 0.18,
+      "h": 1.3
+    },
+    {
+      "name": "clutter_box_w7",
+      "type": "box",
+      "x": -0.2,
+      "y": -3.65,
+      "sx": 0.4,
+      "sy": 0.4,
+      "h": 1.2,
+      "yaw": 0.2
+    },
+    {
+      "name": "clutter_box_w8",
+      "type": "box",
+      "x": -1.8,
+      "y": -7.35,
+      "sx": 0.46,
+      "sy": 0.32,
+      "h": 1.1,
+      "yaw": 0.0
+    }
+  ]
+}

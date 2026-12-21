@@ -7,6 +7,7 @@
 #include "hbot_mrf_failure_detector/distance_field.hpp"
 #include "hbot_mrf_failure_detector/mrf_failure_detector.hpp"
 #include "hbot_mrf_failure_detector/scan_utils.hpp"
+#include "hbot_mrf_failure_detector/temporal_reliability_filter.hpp"
 
 using hbot_mrf::DistanceField;
 using hbot_mrf::MRFFailureDetector;
@@ -122,4 +123,50 @@ TEST(MRFFailureDetectorTest, SyntheticCasesAndDeterminism) {
   const auto r_few = det_als.detect({0.01, 0.02, 0.03});
   EXPECT_FALSE(r_few.valid);
   EXPECT_DOUBLE_EQ(r_few.failure_probability, -1.0);
+}
+
+TEST(TemporalReliabilityFilterTest, TransientRejectionFailureAndRecovery) {
+  hbot_mrf::TemporalFilterParams p;
+  p.initial_reliability = 0.95;
+  p.sensor_tpr = 0.85;
+  p.sensor_fpr = 0.15;
+  p.fail_threshold = 0.30;
+  p.recover_threshold = 0.70;
+  hbot_mrf::TemporalReliabilityFilter f(p);
+
+  // Warm up cleanly
+  auto s = f.update(0.0, 0.0, 0.0);
+  EXPECT_GT(s.reliability, 0.95);
+  EXPECT_FALSE(s.is_failed);
+
+  // Absorbs 1-frame and 2-frame transient failure spikes
+  s = f.update(1.0, 0.0, 0.0);
+  EXPECT_FALSE(s.is_failed);
+  EXPECT_EQ(s.consecutive_fail_obs, 1);
+
+  s = f.update(1.0, 0.0, 0.0);
+  EXPECT_FALSE(s.is_failed);
+  EXPECT_EQ(s.consecutive_fail_obs, 2);
+
+  // 3rd consecutive failure triggers latch
+  s = f.update(1.0, 0.0, 0.0);
+  EXPECT_TRUE(s.is_failed);
+  EXPECT_LT(s.reliability, p.fail_threshold);
+
+  // Recovery after clean aligned frames
+  for (int i = 0; i < 4; ++i) {
+    s = f.update(0.0, 0.0, 0.0);
+  }
+  EXPECT_FALSE(s.is_failed);
+  EXPECT_GT(s.reliability, p.recover_threshold);
+}
+
+TEST(TemporalReliabilityFilterTest, MotionDecayAcceleratesUncertainty) {
+  hbot_mrf::TemporalReliabilityFilter f_still;
+  hbot_mrf::TemporalReliabilityFilter f_move;
+
+  auto s_still = f_still.update(0.5, 0.0, 0.0);
+  auto s_move = f_move.update(0.5, 1.0, 0.5);
+  EXPECT_LT(s_move.predicted_reliability, s_still.predicted_reliability);
+  EXPECT_LT(s_move.reliability, s_still.reliability);
 }

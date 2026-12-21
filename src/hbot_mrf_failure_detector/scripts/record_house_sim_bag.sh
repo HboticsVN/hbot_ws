@@ -2,7 +2,7 @@
 # Records a clean full-house simulation rosbag2 in hbot_house.world for MRF-FCLV Phase 1.
 #
 # Usage:
-#   ./record_house_sim_bag.sh [output_bag_dir] [headless]
+#   ./record_house_sim_bag.sh [output_bag_dir] [headless] [world_file]
 
 set -eo pipefail
 
@@ -10,6 +10,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HBOT_WS="${HBOT_WS:-$(cd "$SCRIPT_DIR/../../.." && pwd)}"
 BAG_DIR="${1:-$HBOT_WS/bags/mrf_house_static}"
 HEADLESS="${2:-true}"
+WORLD_FILE="${3:-}"
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-57}"
 
 source "/opt/ros/${ROS_DISTRO:-jazzy}/setup.bash"
@@ -19,10 +20,13 @@ source "$HBOT_WS/install/hbot_simulation/share/hbot_simulation/package.bash"
 rm -rf "$BAG_DIR"
 mkdir -p "$(dirname "$BAG_DIR")"
 
-echo "=== Launching hbot_house.world (headless=$HEADLESS, ROS_DOMAIN_ID=$ROS_DOMAIN_ID) ==="
-setsid ros2 launch hbot_simulation hbot_house.launch.py \
-  x_pose:=-1.0 y_pose:=-4.5 yaw_pose:=0.0 \
-  use_sim_time:=true headless:="$HEADLESS" \
+LAUNCH_ARGS=(x_pose:=-1.0 y_pose:=-4.5 yaw_pose:=0.0 use_sim_time:=true headless:="$HEADLESS")
+if [ -n "$WORLD_FILE" ]; then
+  LAUNCH_ARGS+=(world:="$WORLD_FILE")
+fi
+
+echo "=== Launching Gazebo Sim (world=${WORLD_FILE:-default hbot_house.world}, headless=$HEADLESS, ROS_DOMAIN_ID=$ROS_DOMAIN_ID) ==="
+setsid ros2 launch hbot_simulation hbot_house.launch.py "${LAUNCH_ARGS[@]}" \
   > /tmp/mrf_house_sim.log 2>&1 &
 SIM_PID=$!
 
