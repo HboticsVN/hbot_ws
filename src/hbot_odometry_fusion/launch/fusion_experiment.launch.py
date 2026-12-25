@@ -1,5 +1,6 @@
 import json
 import os
+import re
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, OpaqueFunction
@@ -61,6 +62,24 @@ NOISE_PROFILES = {
             [ 9.0, 12.5,  5.7,  8.2, 0.50, -0.15],  # Slip Zone 3: wide hall wheel drag + yaw drift
         ]),
     },
+    # S2-v3 (decoupled 2x2 factorial): separates pure Corridor degeneracy (t=17-61s) from
+    # non-degenerate longitudinal wheel spin (SZ2 in Zone C northbound, rho=0.29-0.76) while
+    # retaining non-degenerate corner slip (SZ1) and co-occurring slip+degeneracy (SZ3).
+    's2_spatial_slip_v3': {
+        'passthrough_clean': False,
+        'scale_vx': 1.04,
+        'scale_wz': 0.95,
+        'alpha_v': 0.06,
+        'sigma_v0': 0.005,
+        'alpha_w': 0.08,
+        'sigma_w0': 0.01,
+        'slip_windows_json': '[]',
+        'slip_zones_json': json.dumps([
+            [17.7, 19.9, -1.9,  1.5, 0.55,  0.22],  # SZ1: east 90-deg corner slip + yaw kick (rho > 0.22)
+            [17.7, 19.9,  2.8,  6.3, 1.65,  0.00],  # SZ2: Zone C northbound pure wheel spin 1.65x (rho > 0.29)
+            [ 9.0, 12.5,  5.7,  8.2, 0.50, -0.15],  # SZ3: wide hall co-occurring drag + degeneracy (rho < 0.22)
+        ]),
+    },
 }
 
 
@@ -90,9 +109,19 @@ def launch_setup(context, *args, **kwargs):
 
     # 0. Static robot frames (base_footprint -> base_link -> laser, imu_link)
     #    Guarantees /tf_static is always latched during rosbag2 replay.
+    #    Note: hbot.urdf sets imu_joint roll=pi for real Rosmaster Z-down IMU;
+    #    canonical simulation bags (icisn_sim_loop) were recorded with Z-up IMU (rpy=0 0 0).
     urdf_path = os.path.join(pkg_desc, 'urdf', 'hbot.urdf')
     with open(urdf_path, 'r') as infp:
         robot_desc = infp.read()
+    if not real_robot:
+        robot_desc = re.sub(
+            r'(<joint name="imu_joint"[^>]*>.*?<origin[^>]*?)rpy="[^"]*"',
+            r'\1rpy="0.0 0.0 0.0"',
+            robot_desc,
+            count=1,
+            flags=re.S,
+        )
     actions.append(Node(
         package='robot_state_publisher',
         executable='robot_state_publisher',

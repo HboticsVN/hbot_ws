@@ -17,6 +17,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.patches import Circle, Rectangle
+from matplotlib.ticker import MultipleLocator
 
 from hbot_odometry_fusion.evaluate_fusion import (
     interp_trajectory,
@@ -242,7 +243,7 @@ def plot_fig3_odometry(eval_root: str, seed: int, boxes, cyls, out_dir: str):
     save_fig(fig, os.path.join(out_dir, 'fig3_odometry_comparison'))
 
 
-def plot_fig4_maps(eval_root: str, seed: int, out_dir: str):
+def plot_fig4_maps(eval_root: str, seed: int, out_dir: str, out_name: str = 'fig4_cartographer_maps'):
     c5_exists = os.path.isdir(os.path.join(eval_root, f'c5_adaptive_seed{seed}'))
     panels = [
         ('c1_wheel',       'C1: Wheel (noisy)'),
@@ -250,8 +251,11 @@ def plot_fig4_maps(eval_root: str, seed: int, out_dir: str):
         ('c4_full',        'C4: 3-Source Static EKF') if c5_exists else ('c_laser_only', 'Laser-only (PL-ICP)'),
         ('c5_adaptive',    'C5: Degeneracy-Aware Adaptive EKF (Proposed)') if c5_exists else ('c4_full', 'C4: Wheel + IMU + PL-ICP'),
     ]
-    fig, axes = plt.subplots(2, 2, figsize=(11.5, 7.6))
-    for ax, (mode, title) in zip(axes.flat, panels):
+
+    # Pre-load maps and compute shared global bounds so all 4 panels use the exact same physical scale
+    panel_data = []
+    xmins, xmaxs, ymins, ymaxs = [], [], [], []
+    for mode, title in panels:
         mdir = os.path.join(eval_root, f'{mode}_seed{seed}')
         map_path = os.path.join(mdir, 'carto_map.npy')
         meta_path = os.path.join(mdir, 'carto_map_meta.json')
@@ -262,6 +266,7 @@ def plot_fig4_maps(eval_root: str, seed: int, out_dir: str):
                 md = json.load(f)
             if 'slam' in md:
                 slam_ate = f"\nSLAM ATE RMSE={md['slam']['ate_rmse_m']:.3f} m, Max={md['slam']['ate_max_m']:.3f} m"
+        entry = {'title': title + slam_ate, 'img': None, 'extent': None, 'slam_tum': None}
         if os.path.isfile(map_path) and os.path.isfile(meta_path):
             grid = np.load(map_path)
             with open(meta_path) as f:
@@ -273,19 +278,61 @@ def plot_fig4_maps(eval_root: str, seed: int, out_dir: str):
             img[occ] = np.clip(1.0 - grid[occ] / 100.0, 0.0, 1.0)
             res = meta['resolution']
             ox, oy = meta['origin_x'], meta['origin_y']
-            extent = [ox, ox + meta['width'] * res, oy, oy + meta['height'] * res]
-            ax.imshow(img, cmap='gray', origin='lower', extent=extent, vmin=0.0, vmax=1.0)
-            slam_tum = load_tum(os.path.join(mdir, 'slam.tum'))
-            if slam_tum is not None:
-                ax.plot(slam_tum[1][:, 0], slam_tum[1][:, 1], color='#2563eb', lw=1.3, alpha=0.9)
+            x0, x1 = ox, ox + meta['width'] * res
+            y0, y1 = oy, oy + meta['height'] * res
+            entry['img'] = img
+            entry['extent'] = [x0, x1, y0, y1]
+            entry['slam_tum'] = load_tum(os.path.join(mdir, 'slam.tum'))
+            ys, xs = np.where(grid >= 0)
+            if xs.size > 0 and ys.size > 0:
+                xmins.append(ox + float(xs.min()) * res)
+                xmaxs.append(ox + float(xs.max() + 1) * res)
+                ymins.append(oy + float(ys.min()) * res)
+                ymaxs.append(oy + float(ys.max() + 1) * res)
+            else:
+                xmins.append(x0)
+                xmaxs.append(x1)
+                ymins.append(y0)
+                ymaxs.append(y1)
+        panel_data.append(entry)
+
+    has_bounds = len(xmins) > 0
+    if has_bounds:
+        pad = 0.8
+        gx0 = math.floor((min(xmins) - pad) * 2.0) / 2.0
+        gx1 = math.ceil((max(xmaxs) + pad) * 2.0) / 2.0
+        gy0 = math.floor((min(ymins) - pad) * 2.0) / 2.0
+        gy1 = math.ceil((max(ymaxs) + pad) * 2.0) / 2.0
+        aspect = (gx1 - gx0) / max(gy1 - gy0, 1e-6)
+        fig_w = 11.6
+        fig_h = max(6.8, min(10.0, fig_w / aspect + 1.0))
+    else:
+        fig_w, fig_h = 11.5, 7.6
+
+    fig, axes = plt.subplots(2, 2, figsize=(fig_w, fig_h), sharex=has_bounds, sharey=has_bounds)
+    for ax, entry in zip(axes.flat, panel_data):
+        ax.set_facecolor((0.82, 0.82, 0.82))
+        if entry['img'] is not None:
+            ax.imshow(entry['img'], cmap='gray', origin='lower', extent=entry['extent'],
+                      vmin=0.0, vmax=1.0, zorder=1)
+            if entry['slam_tum'] is not None:
+                ax.plot(entry['slam_tum'][1][:, 0], entry['slam_tum'][1][:, 1],
+                        color='#2563eb', lw=1.3, alpha=0.9, zorder=3)
         else:
             ax.text(0.5, 0.5, 'Map not recorded', ha='center', va='center', transform=ax.transAxes)
-        ax.set_title(title + slam_ate, fontsize=9.5)
+        if has_bounds:
+            ax.set_xlim(gx0, gx1)
+            ax.set_ylim(gy0, gy1)
+            ax.xaxis.set_major_locator(MultipleLocator(5))
+            ax.yaxis.set_major_locator(MultipleLocator(5))
+            ax.grid(True, linestyle=':', color='#475569', alpha=0.25, zorder=2)
+        ax.set_title(entry['title'], fontsize=9.5)
         ax.set_xlabel('X (m)', fontsize=8.5)
         ax.set_ylabel('Y (m)', fontsize=8.5)
-        ax.set_aspect('equal')
+        ax.tick_params(labelbottom=True, labelleft=True, labelsize=8.5)
+        ax.set_aspect('equal', adjustable='box')
     fig.tight_layout()
-    save_fig(fig, os.path.join(out_dir, 'fig4_cartographer_maps'))
+    save_fig(fig, os.path.join(out_dir, out_name))
 
 
 def main():
