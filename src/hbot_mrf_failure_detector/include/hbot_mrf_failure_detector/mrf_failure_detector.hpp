@@ -26,10 +26,13 @@ struct MRFParams {
   double misalignment_ratio_threshold = 0.1;
   double unknown_ratio_threshold = 0.7;  // Set > 1.0 (e.g. 1.01) for pure RA-L 2019 MIS-only rule
   double failure_prob_threshold = 0.5;
+  // Balanced transition matrix: row 3 = 0.2 makes column 3 (unknown) neutral so
+  // unmapped clutter does not propagate yellow 'unknown' labels onto true map walls.
+  // (Original als_ros row 3 was {1/3, 1/3, 1/3}.)
   std::array<double, 9> transition_prob_mat = {
     0.8, 0.0, 0.2,
     0.0, 0.8, 0.2,
-    1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0
+    0.2, 0.2, 0.2
   };
   bool use_fclv = true;                // Set false for independent-ray baseline
   uint32_t rng_seed = 42;

@@ -218,6 +218,12 @@ hbot_mrf::MRFParams makeBaseParams() {
   p.failure_prob_threshold = 0.50;
   p.use_fclv = true;
   p.rng_seed = 42;
+  // Explicitly preserve original als_ros row 3 for baseline comparison configs
+  p.transition_prob_mat = {
+    0.8, 0.0, 0.2,
+    0.0, 0.8, 0.2,
+    1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0
+  };
   return p;
 }
 
@@ -289,6 +295,12 @@ int main(int argc, char** argv) {
     c.params.ed_lambda = 7.5;
     c.params.max_residual_error = 0.60;
     c.params.unknown_ratio_threshold = 0.70;
+    // Balanced neutral-unknown transition matrix (matches default MRFParams)
+    c.params.transition_prob_mat = {
+      0.8, 0.0, 0.2,
+      0.0, 0.8, 0.2,
+      0.2, 0.2, 0.2
+    };
     configs.push_back(c);
   }
   {

@@ -79,6 +79,11 @@ TEST(MRFFailureDetectorTest, SyntheticCasesAndDeterminism) {
   for (int i = 0; i < 56; ++i) e_unk[i] = std::min(0.6, std::abs(aligned_noise(rng)));
   for (int i = 56; i < 80; ++i) e_unk[i] = unk_dist(rng);
 
+  // 2b. Aligned + 55% unknown (regression test for heavy-clutter false alarm fix)
+  std::vector<double> e_heavy_unk(80);
+  for (int i = 0; i < 36; ++i) e_heavy_unk[i] = std::min(0.6, std::abs(aligned_noise(rng)));
+  for (int i = 36; i < 80; ++i) e_heavy_unk[i] = unk_dist(rng);
+
   // 3. Small shift (~0.15 m)
   std::vector<double> e_shift(80);
   for (auto& e : e_shift) e = shift_dist(rng);
@@ -86,6 +91,7 @@ TEST(MRFFailureDetectorTest, SyntheticCasesAndDeterminism) {
   // 4. Huge shift (saturated at e_max = 0.6)
   std::vector<double> e_huge(80, 0.6);
 
+  // Default uses balanced neutral-unknown transition matrix (row 3 = 0.2)
   MRFParams p_als;
   p_als.unknown_ratio_threshold = 0.70;
   MRFFailureDetector det_als(p_als);
@@ -100,7 +106,23 @@ TEST(MRFFailureDetectorTest, SyntheticCasesAndDeterminism) {
   const auto r2 = det_als.detect(e_unk);
   ASSERT_TRUE(r2.valid);
   EXPECT_LT(r2.failure_probability, 0.05);
-  EXPECT_NEAR(r2.expected_unk_ratio, 0.30, 0.08);
+
+  const auto r2_heavy = det_als.detect(e_heavy_unk);
+  ASSERT_TRUE(r2_heavy.valid);
+  EXPECT_LT(r2_heavy.failure_probability, 0.05);
+
+  // Original als_ros row 3 (1/3) preserves ~30% expected unknown ratio on moderate clutter
+  MRFParams p_orig;
+  p_orig.transition_prob_mat = {
+    0.8, 0.0, 0.2,
+    0.0, 0.8, 0.2,
+    1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0
+  };
+  MRFFailureDetector det_orig(p_orig);
+  const auto r2_orig = det_orig.detect(e_unk);
+  ASSERT_TRUE(r2_orig.valid);
+  EXPECT_LT(r2_orig.failure_probability, 0.05);
+  EXPECT_NEAR(r2_orig.expected_unk_ratio, 0.30, 0.08);
 
   const auto r3 = det_als.detect(e_shift);
   ASSERT_TRUE(r3.valid);

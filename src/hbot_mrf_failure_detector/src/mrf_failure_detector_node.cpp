@@ -56,6 +56,18 @@ public:
     p.failure_prob_threshold = declare_parameter<double>("failure_prob_threshold", 0.50);
     p.use_fclv = declare_parameter<bool>("use_fclv", true);
     p.rng_seed = static_cast<uint32_t>(declare_parameter<int>("rng_seed", 42));
+    const auto tm_vec = declare_parameter<std::vector<double>>(
+      "transition_prob_mat",
+      std::vector<double>{0.8, 0.0, 0.2, 0.0, 0.8, 0.2, 0.2, 0.2, 0.2});
+    if (tm_vec.size() == 9) {
+      for (size_t i = 0; i < 9; ++i) {
+        p.transition_prob_mat[i] = tm_vec[i];
+      }
+    } else {
+      RCLCPP_WARN(
+        get_logger(), "transition_prob_mat must have 9 entries (got %zu); using default.",
+        tm_vec.size());
+    }
     detector_.setParams(p);
 
     TemporalFilterParams tfp;

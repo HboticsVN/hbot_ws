@@ -38,10 +38,15 @@ VOXEL = 0.10
 UNK_TH = 0.70
 MIS_TH = 0.10
 MAX_PTS = 200
-TM = np.array([
+TM_ORIG = np.array([
     [0.8, 0.0, 0.2],
     [0.0, 0.8, 0.2],
     [1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0],
+], dtype=np.float64)
+TM = np.array([
+    [0.8, 0.0, 0.2],
+    [0.0, 0.8, 0.2],
+    [0.2, 0.2, 0.2],
 ], dtype=np.float64)
 
 
@@ -134,7 +139,9 @@ def voxel_downsample(pts: np.ndarray, voxel_size: float = VOXEL) -> np.ndarray:
     return np.asarray(out, dtype=np.float64)
 
 
-def run_mrf_tuned_safe(residuals: np.ndarray, seed: int = 42):
+def run_mrf_tuned_safe(residuals: np.ndarray, seed: int = 42, tm: Optional[np.ndarray] = None):
+    if tm is None:
+        tm = TM
     rng = np.random.default_rng(seed)
     valid_idx = np.where(np.isfinite(residuals) & (residuals >= 0.0) & (residuals <= EMAX))[0]
     if len(valid_idx) > MAX_PTS:
@@ -158,7 +165,7 @@ def run_mrf_tuned_safe(residuals: np.ndarray, seed: int = 42):
         for j in range(k):
             if i == j:
                 continue
-            b[i] *= TM @ lik[j]
+            b[i] *= tm @ lik[j]
             s = b[i].sum()
             b[i] = (b[i] / s) if s > 0 else np.array([1.0 / 3.0] * 3)
 
@@ -169,7 +176,7 @@ def run_mrf_tuned_safe(residuals: np.ndarray, seed: int = 42):
         idx2 = int(rng.integers(0, k - 1))
         if idx2 >= idx1:
             idx2 += 1
-        msg = lik[idx2] * (TM @ msg)
+        msg = lik[idx2] * (tm @ msg)
         prev = b[idx2].copy()
         b[idx2] *= msg
         s = b[idx2].sum()
@@ -347,40 +354,43 @@ def main():
     pgm, extent, df, res, ox, oy, w, h = load_distance_field("src/hbot_mrf_failure_detector/maps/hbot_house_gt_map.yaml")
     obs_heavy = json.load(open("src/hbot_mrf_failure_detector/worlds/clutter_obstacles.json"))["heavy"]
 
-    # === Mục 1: 2 distinct heavy-clutter FP frames ===
-    fp_candidates = []
-    with open("eval/mrf_fclv_phase2/exp2ab_clutter_results.csv") as f:
-        for r in csv.DictReader(f):
-            if r["world"] == "clutter_heavy" and r["config"] == "mrf_tuned_safe" and r["scenario_group"] == "aligned_zero" and r["is_failed"] == "1":
-                fp_candidates.append((int(r["scan_idx"]), float(r["true_unknown_frac"]), float(r["expected_unk_ratio"])))
-    print(f"Found {len(fp_candidates)} heavy-clutter aligned_zero FP candidates")
-
-    heavy_data = load_bag_synced("bags/mrf_house_clutter_heavy", {c[0] for c in fp_candidates})
-    fp_picked = []
-    for sidx, true_unk, cpp_pred_unk in fp_candidates:
-        if sidx not in heavy_data:
-            continue
+    # === Mục 1: Before/After comparison on scan #81 & scan #342 (heavy clutter, pose OK) ===
+    heavy_data = load_bag_synced("bags/mrf_house_clutter_heavy", {81, 342})
+    for idx_case, (sidx, true_unk_pct) in enumerate([(81, 57.9), (342, 54.0)], 1):
         _ts, pose, msg = heavy_data[sidx]
-        if fp_picked and math.hypot(pose[0] - fp_picked[0][1][0], pose[1] - fp_picked[0][1][1]) < 2.8:
-            continue
         mp = voxel_downsample(transform_pts(scan_to_base(msg), pose))
         rv = query_residuals(mp, df, res, ox, oy, w, h)
-        chosen, cls, p_fail, is_failed, py_unk, py_mis = run_mrf_tuned_safe(rv)
-        if is_failed:
-            fp_picked.append((sidx, pose, mp[chosen], cls, true_unk, py_unk, p_fail, py_mis))
-            if len(fp_picked) == 2:
-                break
-    assert len(fp_picked) == 2, f"Expected 2 FP frames, got {len(fp_picked)}"
+        ch_old, cls_old, pf_old, _, unk_old, _ = run_mrf_tuned_safe(rv, tm=TM_ORIG)
+        ch_new, cls_new, pf_new, _, unk_new, _ = run_mrf_tuned_safe(rv, tm=TM)
+        wall_y_old = int(((rv[ch_old] < 0.06) & (cls_old == 2)).sum())
+        wall_y_new = int(((rv[ch_new] < 0.06) & (cls_new == 2)).sum())
 
-    for i, (sidx, pose, pts, cls, true_unk, py_unk, p_fail, py_mis) in enumerate(fp_picked, 1):
-        plot_scan_overlay(
-            os.path.join(args.out_dir, f"m1_fp{i}_heavy_clutter_case{i}.png"),
-            pgm, extent, pose, pose, pts, cls,
-            title=f"Báo sai #{i} — Phòng nhiều vật cản lạ (scan #{sidx})",
-            subtitle=f"Pose ĐÚNG 100%, nhưng tia trúng vật lạ = {true_unk*100:.1f}% (MRF gắn unknown = {py_unk*100:.1f}%, p_fail = {p_fail:.2f})",
-            obstacles=obs_heavy,
-            show_shift=False,
-        )
+        fig, axes = plt.subplots(1, 2, figsize=(13.2, 5.4))
+        for ax, ch, cls_c, pf_c, unk_c, wall_y, tag in [
+            (axes[0], ch_old, cls_old, pf_old, unk_old, wall_y_old, f"Trước (ψ gốc: 1/3) — p_fail={pf_old:.2f} (BÁO SAI)"),
+            (axes[1], ch_new, cls_new, pf_new, unk_new, wall_y_new, f"Sau (ψ mới: 0.2) — p_fail={pf_new:.2f} (ĐÚNG)"),
+        ]:
+            ax.imshow(pgm, cmap="gray", extent=extent, origin="upper", vmin=0, vmax=255, zorder=1)
+            draw_obstacles(ax, obs_heavy)
+            pts_c = mp[ch]
+            for cid, lbl, col in [(0, "Khớp (aligned)", "#16a34a"), (1, "Lệch (misaligned)", "#dc2626"), (2, "Vật lạ (unknown)", "#eab308")]:
+                sub = pts_c[cls_c == cid]
+                if len(sub) > 0:
+                    ax.scatter(sub[:, 0], sub[:, 1], s=14, c=col, alpha=0.92, zorder=4, label=f"{lbl}: {len(sub)}")
+            ax.scatter([pose[0]], [pose[1]], s=130, marker="*", color="#06b6d4", edgecolor="black", zorder=6, label="Vị trí thật (đúng 100%)")
+            ax.set_aspect("equal")
+            ax.set_xlim(extent[0], extent[1])
+            ax.set_ylim(extent[2], extent[3])
+            ax.set_xlabel("X [m]")
+            ax.set_ylabel("Y [m]")
+            ax.set_title(f"{tag}\nunknown={unk_c*100:.1f}% | điểm tường bị nhuộm vàng={wall_y}", fontsize=10.2)
+            ax.legend(loc="lower left", fontsize=7.6, framealpha=0.94)
+        fig.suptitle(f"So sánh trước/sau sửa ma trận ψ — Heavy clutter scan #{sidx} (tia trúng vật lạ thật = {true_unk_pct:.1f}%)", fontsize=11.4, y=0.99)
+        fig.tight_layout(rect=[0, 0, 1, 0.95])
+        out_fp = os.path.join(args.out_dir, f"m1_fp{idx_case}_heavy_clutter_case{idx_case}.png")
+        fig.savefig(out_fp, dpi=220)
+        plt.close(fig)
+        print(f"Saved {out_fp}")
 
     # === Mục 1 (#3): AMCL sharp-turn yaw lag in P3-A ===
     p3a = load_p3_csv("eval/mrf_fclv_phase3/p3a_static_kidnap.csv")

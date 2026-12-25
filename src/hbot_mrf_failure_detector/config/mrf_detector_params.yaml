@@ -24,6 +24,8 @@ mrf_failure_detector_node:
     misalignment_ratio_threshold: 0.10
     unknown_ratio_threshold: 0.70
     failure_prob_threshold: 0.50
+    # Balanced transition matrix (row 3 = 0.2 makes unknown neutral vs walls)
+    transition_prob_mat: [0.8, 0.0, 0.2, 0.0, 0.8, 0.2, 0.2, 0.2, 0.2]
     use_fclv: true
     rng_seed: 42
 

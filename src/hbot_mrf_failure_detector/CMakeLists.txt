@@ -125,6 +125,7 @@ install(PROGRAMS
   scripts/generate_cluttered_worlds.py
   scripts/house_patrol_driver.py
   scripts/record_house_sim_bag.sh
+  scripts/build_house_pbstream.sh
   scripts/odom_to_tf_bridge.py
   scripts/online_phase3_logger.py
   scripts/phase3_scenario_driver.py
@@ -132,6 +133,7 @@ install(PROGRAMS
   scripts/analyze_phase1_results.py
   scripts/analyze_phase2_results.py
   scripts/analyze_phase3_results.py
+  scripts/generate_summary_case_figures.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
@@ -140,6 +142,7 @@ install(PROGRAMS
   scripts/generate_cluttered_worlds.py
   scripts/house_patrol_driver.py
   scripts/record_house_sim_bag.sh
+  scripts/build_house_pbstream.sh
   scripts/odom_to_tf_bridge.py
   scripts/online_phase3_logger.py
   scripts/phase3_scenario_driver.py
@@ -147,6 +150,7 @@ install(PROGRAMS
   scripts/analyze_phase1_results.py
   scripts/analyze_phase2_results.py
   scripts/analyze_phase3_results.py
+  scripts/generate_summary_case_figures.py
   DESTINATION share/${PROJECT_NAME}/scripts
 )
 
