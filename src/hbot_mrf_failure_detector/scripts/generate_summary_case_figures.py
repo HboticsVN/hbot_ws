@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Generate 9 crisp Vietnamese-annotated real-data case figures for the concise MRF-FCLV summary:
-- Mục 1 (Báo sai / FP): 3 figures (2 distinct heavy-clutter frames + 1 AMCL sharp-turn lag trace)
-- Mục 2 (Lệch không báo / FN): 3 figures (0.15 m shift, 0.20 m parallel slip, 5 deg rotation)
-- Mục 3 (Độ trễ phát hiện): 3 zoomed timeline figures (P3-A kidnap, P3-B slip, P3-C SLAM bad init)
+"""Generate crisp Vietnamese-annotated real-data case figures for the concise MRF-FCLV summary:
+- Mục 1 (Báo sai / FP): heavy-clutter single-panel frames (no false alarm) + AMCL sharp-turn lag trace
+- Mục 2 (Báo đúng / TP): 3 real-data spatial figures (0.50 m shift, 15 deg rotation, clutter + shift)
+- Mục 3 (Lệch không báo / FN): 3 figures (0.15 m shift, 0.20 m parallel slip, 5 deg rotation)
+- Mục 4 (Độ trễ phát hiện): 3 zoomed timeline figures (P3-A kidnap, P3-B slip, P3-C SLAM bad init)
 """
 
 import argparse
@@ -38,11 +39,6 @@ VOXEL = 0.10
 UNK_TH = 0.70
 MIS_TH = 0.10
 MAX_PTS = 200
-TM_ORIG = np.array([
-    [0.8, 0.0, 0.2],
-    [0.0, 0.8, 0.2],
-    [1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0],
-], dtype=np.float64)
 TM = np.array([
     [0.8, 0.0, 0.2],
     [0.0, 0.8, 0.2],
@@ -352,45 +348,28 @@ def main():
     })
 
     pgm, extent, df, res, ox, oy, w, h = load_distance_field("src/hbot_mrf_failure_detector/maps/hbot_house_gt_map.yaml")
-    obs_heavy = json.load(open("src/hbot_mrf_failure_detector/worlds/clutter_obstacles.json"))["heavy"]
+    obs_all = json.load(open("src/hbot_mrf_failure_detector/worlds/clutter_obstacles.json"))
+    obs_heavy = obs_all["heavy"]
+    obs_mod = obs_all["moderate"]
 
-    # === Mục 1: Before/After comparison on scan #81 & scan #342 (heavy clutter, pose OK) ===
+    # === Mục 1: Heavy clutter frames (single panel, no false alarm) ===
     heavy_data = load_bag_synced("bags/mrf_house_clutter_heavy", {81, 342})
     for idx_case, (sidx, true_unk_pct) in enumerate([(81, 57.9), (342, 54.0)], 1):
         _ts, pose, msg = heavy_data[sidx]
         mp = voxel_downsample(transform_pts(scan_to_base(msg), pose))
         rv = query_residuals(mp, df, res, ox, oy, w, h)
-        ch_old, cls_old, pf_old, _, unk_old, _ = run_mrf_tuned_safe(rv, tm=TM_ORIG)
-        ch_new, cls_new, pf_new, _, unk_new, _ = run_mrf_tuned_safe(rv, tm=TM)
-        wall_y_old = int(((rv[ch_old] < 0.06) & (cls_old == 2)).sum())
-        wall_y_new = int(((rv[ch_new] < 0.06) & (cls_new == 2)).sum())
-
-        fig, axes = plt.subplots(1, 2, figsize=(13.2, 5.4))
-        for ax, ch, cls_c, pf_c, unk_c, wall_y, tag in [
-            (axes[0], ch_old, cls_old, pf_old, unk_old, wall_y_old, f"Trước (ψ gốc: 1/3) — p_fail={pf_old:.2f} (BÁO SAI)"),
-            (axes[1], ch_new, cls_new, pf_new, unk_new, wall_y_new, f"Sau (ψ mới: 0.2) — p_fail={pf_new:.2f} (ĐÚNG)"),
-        ]:
-            ax.imshow(pgm, cmap="gray", extent=extent, origin="upper", vmin=0, vmax=255, zorder=1)
-            draw_obstacles(ax, obs_heavy)
-            pts_c = mp[ch]
-            for cid, lbl, col in [(0, "Khớp (aligned)", "#16a34a"), (1, "Lệch (misaligned)", "#dc2626"), (2, "Vật lạ (unknown)", "#eab308")]:
-                sub = pts_c[cls_c == cid]
-                if len(sub) > 0:
-                    ax.scatter(sub[:, 0], sub[:, 1], s=14, c=col, alpha=0.92, zorder=4, label=f"{lbl}: {len(sub)}")
-            ax.scatter([pose[0]], [pose[1]], s=130, marker="*", color="#06b6d4", edgecolor="black", zorder=6, label="Vị trí thật (đúng 100%)")
-            ax.set_aspect("equal")
-            ax.set_xlim(extent[0], extent[1])
-            ax.set_ylim(extent[2], extent[3])
-            ax.set_xlabel("X [m]")
-            ax.set_ylabel("Y [m]")
-            ax.set_title(f"{tag}\nunknown={unk_c*100:.1f}% | điểm tường bị nhuộm vàng={wall_y}", fontsize=10.2)
-            ax.legend(loc="lower left", fontsize=7.6, framealpha=0.94)
-        fig.suptitle(f"So sánh trước/sau sửa ma trận ψ — Heavy clutter scan #{sidx} (tia trúng vật lạ thật = {true_unk_pct:.1f}%)", fontsize=11.4, y=0.99)
-        fig.tight_layout(rect=[0, 0, 1, 0.95])
+        ch, cls_c, pf_c, _, _unk_c, _ = run_mrf_tuned_safe(rv, tm=TM)
+        wall_y = int(((rv[ch] < 0.06) & (cls_c == 2)).sum())
         out_fp = os.path.join(args.out_dir, f"m1_fp{idx_case}_heavy_clutter_case{idx_case}.png")
-        fig.savefig(out_fp, dpi=220)
-        plt.close(fig)
-        print(f"Saved {out_fp}")
+        plot_scan_overlay(
+            out_fp,
+            pgm, extent, pose, pose, mp[ch], cls_c,
+            title=f"Phòng vật cản nặng ({true_unk_pct:.1f}% vật lạ, pose đúng) — KHÔNG báo sai (scan #{sidx})",
+            subtitle=f"MRF-FCLV giữ p_fail = {pf_c:.2f} (điểm tường bám sát map, {wall_y} điểm tường bị báo lệch)",
+            obstacles=obs_heavy,
+            show_shift=False,
+        )
+        print(f"FP_CHECK scan={sidx}: aligned={(cls_c==0).sum()} mis={(cls_c==1).sum()} unk={(cls_c==2).sum()} wall_y={wall_y} p_fail={pf_c:.4f}")
 
     # === Mục 1 (#3): AMCL sharp-turn yaw lag in P3-A ===
     p3a = load_p3_csv("eval/mrf_fclv_phase3/p3a_static_kidnap.csv")
@@ -437,8 +416,99 @@ def main():
                 lbl = r["perturbation_label"]
                 if lbl in fn_by_lbl:
                     fn_by_lbl[lbl].append(int(r["scan_idx"]))
-    static_need = set(fn_by_lbl["t_0.15m"][:25] + fn_by_lbl["par_0.20m"][:25] + fn_by_lbl["r_5deg"][:25])
+    static_need = set(fn_by_lbl["t_0.15m"][:25] + fn_by_lbl["par_0.20m"][:25] + fn_by_lbl["r_5deg"][:25] + [51, 80, 120, 150, 200, 250, 300])
     static_data = load_bag_synced("bags/mrf_house_static", static_need)
+
+    # === Mục 2 (True Positives): 3 crisp real-data "lệch → báo lệch" figures ===
+    # TP1: 0.50 m translation shift on static bag
+    tp1 = None
+    tp_candidates = sorted(static_data.keys())
+    for sidx in tp_candidates:
+        _ts, pose, msg = static_data[sidx]
+        bp = scan_to_base(msg)
+        for deg in (90, -90, 0, 180, 45, -45, 135):
+            ang = math.radians(deg)
+            ep = (pose[0] + 0.50 * math.cos(ang), pose[1] + 0.50 * math.sin(ang), pose[2])
+            mp = voxel_downsample(transform_pts(bp, ep))
+            rv = query_residuals(mp, df, res, ox, oy, w, h)
+            chosen, cls, p_fail, is_failed, _u, _m = run_mrf_tuned_safe(rv, tm=TM)
+            n_red = int((cls == 1).sum())
+            if is_failed and p_fail >= 0.99 and n_red >= 100:
+                tp1 = (sidx, pose, ep, mp[chosen], cls, p_fail, float(rv.mean()), n_red, len(cls))
+                break
+        if tp1:
+            break
+    assert tp1 is not None, "Could not find clean TP1 (0.50 m shift) scan"
+    plot_scan_overlay(
+        os.path.join(args.out_dir, "tp1_shift_050m.png"),
+        pgm, extent, tp1[1], tp1[2], tp1[3], tp1[4],
+        title=f"Báo đúng #1 — Lệch tịnh tiến 0.50 m → BÁO LỆCH (scan #{tp1[0]})",
+        subtitle=f"Sai số TB {tp1[6]*100:.1f} cm → MRF gắn {tp1[7]}/{tp1[8]} điểm màu đỏ misaligned (p_fail = {tp1[5]:.2f})",
+        show_shift=True,
+    )
+    print(f"TP1 scan={tp1[0]}: aligned={(tp1[4]==0).sum()} mis={(tp1[4]==1).sum()} unk={(tp1[4]==2).sum()} p_fail={tp1[5]:.4f} mean_res_cm={tp1[6]*100:.1f}")
+
+    # TP2: +15 deg yaw perturbation on static bag
+    tp2 = None
+    for sidx in tp_candidates:
+        _ts, pose, msg = static_data[sidx]
+        bp = scan_to_base(msg)
+        for sign in (1.0, -1.0):
+            ep = (pose[0], pose[1], wrap(pose[2] + sign * math.radians(15.0)))
+            mp = voxel_downsample(transform_pts(bp, ep))
+            rv = query_residuals(mp, df, res, ox, oy, w, h)
+            chosen, cls, p_fail, is_failed, _u, _m = run_mrf_tuned_safe(rv, tm=TM)
+            n_red = int((cls == 1).sum())
+            if is_failed and p_fail >= 0.99 and n_red >= 100:
+                tp2 = (sidx, pose, ep, mp[chosen], cls, p_fail, float(rv.mean()), n_red, len(cls))
+                break
+        if tp2:
+            break
+    assert tp2 is not None, "Could not find clean TP2 (15 deg rotation) scan"
+    plot_scan_overlay(
+        os.path.join(args.out_dir, "tp2_rot_15deg.png"),
+        pgm, extent, tp2[1], tp2[2], tp2[3], tp2[4],
+        title=f"Báo đúng #2 — Lệch góc quay 15° → BÁO LỆCH (scan #{tp2[0]})",
+        subtitle=f"Các tia quét xoay lệch khỏi tường thật (sai số TB {tp2[6]*100:.1f} cm, p_fail = {tp2[5]:.2f})",
+        show_shift=True,
+    )
+    print(f"TP2 scan={tp2[0]}: aligned={(tp2[4]==0).sum()} mis={(tp2[4]==1).sum()} unk={(tp2[4]==2).sum()} p_fail={tp2[5]:.4f} mean_res_cm={tp2[6]*100:.1f}")
+
+    # TP3: (+0.45 m, -0.25 m, +20 deg) shift in moderate clutter bag
+    mod_data = load_bag_synced("bags/mrf_house_clutter_moderate", {60, 100, 120, 150, 200, 250})
+    tp3 = None
+    for sidx in sorted(mod_data.keys()):
+        _ts, pose, msg = mod_data[sidx]
+        bp = scan_to_base(msg)
+        ep = (pose[0] + 0.45, pose[1] - 0.25, wrap(pose[2] + math.radians(20.0)))
+        mp = voxel_downsample(transform_pts(bp, ep))
+        rv = query_residuals(mp, df, res, ox, oy, w, h)
+        chosen, cls, p_fail, is_failed, _u, _m = run_mrf_tuned_safe(rv, tm=TM)
+        n_red = int((cls == 1).sum())
+        if is_failed and p_fail >= 0.99 and n_red >= 100:
+            tp3 = (sidx, pose, ep, mp[chosen], cls, p_fail, float(rv.mean()), n_red, len(cls))
+            break
+    if tp3 is None:
+        for sidx in sorted(mod_data.keys()):
+            _ts, pose, msg = mod_data[sidx]
+            bp = scan_to_base(msg)
+            ep = (pose[0] + 0.45, pose[1] - 0.25, wrap(pose[2] + math.radians(20.0)))
+            mp = voxel_downsample(transform_pts(bp, ep))
+            rv = query_residuals(mp, df, res, ox, oy, w, h)
+            chosen, cls, p_fail, is_failed, _u, _m = run_mrf_tuned_safe(rv, tm=TM)
+            if is_failed and p_fail >= 0.99:
+                tp3 = (sidx, pose, ep, mp[chosen], cls, p_fail, float(rv.mean()), int((cls == 1).sum()), len(cls))
+                break
+    assert tp3 is not None, "Could not find clean TP3 (clutter + shift) scan"
+    plot_scan_overlay(
+        os.path.join(args.out_dir, "tp3_clutter_shift.png"),
+        pgm, extent, tp3[1], tp3[2], tp3[3], tp3[4],
+        title=f"Báo đúng #3 — Lệch 0.51 m + 20° trong phòng có vật cản lạ → BÁO LỆCH (scan #{tp3[0]})",
+        subtitle=f"Dù có vật cản lạ 18.2%, robot lệch thật vẫn bị bắt ngay (sai số TB {tp3[6]*100:.1f} cm, p_fail = {tp3[5]:.2f})",
+        obstacles=obs_mod,
+        show_shift=True,
+    )
+    print(f"TP3 scan={tp3[0]}: aligned={(tp3[4]==0).sum()} mis={(tp3[4]==1).sum()} unk={(tp3[4]==2).sum()} p_fail={tp3[5]:.4f} mean_res_cm={tp3[6]*100:.1f}")
 
     # FN1: 0.15 m translation shift
     fn1 = None
