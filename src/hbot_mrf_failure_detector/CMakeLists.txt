@@ -130,9 +130,12 @@ install(PROGRAMS
   scripts/online_phase3_logger.py
   scripts/phase3_scenario_driver.py
   scripts/run_phase3_online_benchmark.sh
+  scripts/carto_online_driver.py
+  scripts/run_carto_online_benchmark.sh
   scripts/analyze_phase1_results.py
   scripts/analyze_phase2_results.py
   scripts/analyze_phase3_results.py
+  scripts/analyze_carto_online_results.py
   scripts/generate_summary_case_figures.py
   DESTINATION lib/${PROJECT_NAME}
 )
@@ -147,9 +150,12 @@ install(PROGRAMS
   scripts/online_phase3_logger.py
   scripts/phase3_scenario_driver.py
   scripts/run_phase3_online_benchmark.sh
+  scripts/carto_online_driver.py
+  scripts/run_carto_online_benchmark.sh
   scripts/analyze_phase1_results.py
   scripts/analyze_phase2_results.py
   scripts/analyze_phase3_results.py
+  scripts/analyze_carto_online_results.py
   scripts/generate_summary_case_figures.py
   DESTINATION share/${PROJECT_NAME}/scripts
 )
